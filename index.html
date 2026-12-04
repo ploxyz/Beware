@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src https://fonts.gstatic.com https://cdn.jsdelivr.net; worker-src blob:; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<title>CHAIN PULSE — 텔레그램 코인 여론 분석 · 스캠 조기 경보</title>
+<title>TICKER LENS — 텔레그램 채팅방 기반 티커·코인 분석</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/innks/NanumSquareRound@master/nanumsquareround.min.css">
@@ -146,6 +146,14 @@ textarea{min-height:150px;resize:vertical;font-family:ui-monospace,Consolas,'D2C
 .rk-sub{font-size:12px;color:var(--dim);margin-top:2px}
 .rk-score{font-weight:800;font-size:18px;font-variant-numeric:tabular-nums}
 .rk-score.bad{color:var(--bad)}.rk-score.warn{color:var(--warn)}.rk-score.good{color:var(--good)}
+.pip.acc{background:var(--accent);box-shadow:0 0 0 4px rgba(160,122,54,.14)}
+.rank-grid{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(var(--rows,1),auto);grid-auto-flow:column;gap:8px 14px}
+.rank-grid .rk-n{width:auto;min-width:30px}
+.rk-score.acc{color:var(--accent)}
+.rank-foot{margin-top:12px}
+.rbar.acc i{background:linear-gradient(90deg,#b8924a,#e6cf98)}
+.g-track.acc{background:rgba(160,122,54,.14)}
+.g-track.acc i{background:linear-gradient(90deg,#b8924a,#e6cf98)}
 .empty{color:var(--dim);font-size:13px;padding:14px;text-align:center}
 .tools{display:flex;gap:8px;flex-wrap:wrap}
 .tools input{width:200px}.tools select{width:150px}
@@ -223,7 +231,7 @@ footer{position:relative;z-index:1;text-align:center;font-size:12px;color:var(--
   box-shadow:0 1px 0 rgba(255,255,255,.14) inset,0 18px 40px -12px rgba(18,21,29,.45);transition:opacity .25s,transform .25s;max-width:90vw}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 @media (max-width:1100px){.kpis{grid-template-columns:repeat(3,1fr)}.d-grid{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}}
-@media (max-width:900px){.setup,.duo,.d-cols{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}.row3{grid-template-columns:1fr}.tools input,.tools select{width:100%}}
+@media (max-width:900px){.rank-grid{grid-template-columns:1fr;grid-template-rows:none;grid-auto-flow:row}.setup,.duo,.d-cols{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}.row3{grid-template-columns:1fr}.tools input,.tools select{width:100%}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -234,8 +242,8 @@ footer{position:relative;z-index:1;text-align:center;font-size:12px;color:var(--
   <div class="brand">
     <div class="logo">◆</div>
     <div>
-      <div class="brand-name">CHAIN PULSE</div>
-      <div class="brand-sub">텔레그램 코인 여론 분석 · 스캠 조기 경보</div>
+      <div class="brand-name">TICKER LENS</div>
+      <div class="brand-sub">텔레그램 채팅방 기반 티커 · 코인 분석</div>
     </div>
   </div>
   <div class="privacy"><span class="dot"></span>100% 로컬 분석 · 외부 전송 없음</div>
@@ -244,7 +252,7 @@ footer{position:relative;z-index:1;text-align:center;font-size:12px;color:var(--
 <main class="wrap">
   <section class="notice">
     <span>⚠</span>
-    <div>분석 결과는 채팅방 여론에서 뽑은 <b>신호</b>이지 사실 판정이 아닙니다. 투자 판단의 참고용으로만 쓰고, 결과를 공개 게시할 때는 특정 프로젝트를 "사기"로 단정하지 않도록 주의하세요.</div>
+    <div>분석 결과는 채팅방 메시지에서 집계한 <b>언급량·여론 신호</b>이며 투자 권유나 시세 예측이 아닙니다. 투자 판단의 참고용으로만 활용하세요.</div>
   </section>
 
   <section class="setup">
@@ -308,15 +316,13 @@ footer{position:relative;z-index:1;text-align:center;font-size:12px;color:var(--
   <section id="results" class="hidden" style="display:flex;flex-direction:column;gap:22px">
     <div class="kpis" id="kpis"></div>
     <div class="warns" id="warns"></div>
-    <div class="duo">
-      <div class="card">
-        <div class="card-h"><h2><span class="pip bad"></span>위험 경보</h2><span class="hint">부정 여론 · 사기 패턴 · 도배 종합</span></div>
-        <ol class="rank" id="rankRisk"></ol>
+    <div class="card">
+      <div class="card-h">
+        <h2><span class="pip acc"></span>프로젝트 언급 순위</h2>
+        <div class="tools"><input type="search" id="rq" placeholder="프로젝트·티커 검색" maxlength="60" aria-label="프로젝트 순위 검색"></div>
       </div>
-      <div class="card">
-        <div class="card-h"><h2><span class="pip good"></span>흥한 프로젝트</h2><span class="hint">긍정 우세 × 언급량</span></div>
-        <ol class="rank" id="rankGood"></ol>
-      </div>
+      <ol class="rank rank-grid" id="rankList"></ol>
+      <div class="hint rank-foot" id="rankHint"></div>
     </div>
     <div class="card">
       <div class="card-h">
@@ -325,7 +331,7 @@ footer{position:relative;z-index:1;text-align:center;font-size:12px;color:var(--
           <input type="search" id="q" placeholder="프로젝트 검색" maxlength="60">
           <select id="vf">
             <option value="">모든 판정</option>
-            <option>위험 경보</option><option>부정 우세</option><option>흥 (긍정 우세)</option><option>혼조</option><option>데이터 부족</option>
+            <option>긍정 우세</option><option>부정 우세</option><option>혼조</option><option>데이터 부족</option>
           </select>
           <button class="btn sm" id="csvBtn" type="button">CSV 내보내기</button>
         </div>
@@ -336,7 +342,7 @@ footer{position:relative;z-index:1;text-align:center;font-size:12px;color:var(--
   </section>
 </main>
 
-<footer>CHAIN PULSE · 모든 분석은 이 브라우저 안에서만 실행되며 어떤 데이터도 외부로 전송되지 않습니다.</footer>
+<footer>TICKER LENS · 모든 분석은 이 브라우저 안에서만 실행되며 어떤 데이터도 외부로 전송되지 않습니다.</footer>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -596,19 +602,15 @@ async function runAnalysis(payload, report) {
     }
     const sentiment = (p.pos - p.neg) / (p.pos + p.neg + 2);
     const r1 = p.neg / (p.pos + p.neg + 2);
-    const r2 = Math.min(1, p.flag / p.m * 4);
-    const r3 = dupShare;
     const r4 = (p.authorMsgs >= 10 && p.authors.size > 1) ? Math.max(0, (authorShare - 0.3) / 0.7) : 0;
-    const risk = Math.round(100 * Math.min(1, 0.55 * r1 + 0.2 * r2 + 0.15 * r3 + 0.1 * r4));
     let verdict;
     if (p.m < 5) verdict = '데이터 부족';
-    else if (risk >= 55) verdict = '위험 경보';
     else if (sentiment <= -0.15) verdict = '부정 우세';
-    else if (sentiment >= 0.15 && p.pos >= 3) verdict = '흥 (긍정 우세)';
+    else if (sentiment >= 0.15 && p.pos >= 3) verdict = '긍정 우세';
     else verdict = '혼조';
     out.push({ name: p.name, auto: p.auto, m: p.m, pos: p.pos, neg: p.neg, flag: p.flag,
       chans: topN(p.chans, 6), nChans: p.chans.size, dupShare, authorShare, distinctAuthors: p.authors.size,
-      r1, r4, risk, sentiment, verdict, recent, prior, first: p.first, last: p.last,
+      r1, r4, sentiment, verdict, recent, prior, first: p.first, last: p.last,
       kwNeg: topN(p.kwNeg, 8), kwPos: topN(p.kwPos, 8), kwFlag: topN(p.kwFlag, 8),
       samples: p.samples.sort((a, b) => b.ts - a.ts), sm, sp, sn });
   }
@@ -641,23 +643,24 @@ async function runAnalysis(payload, report) {
   }
   const fmt = n => Number(n).toLocaleString('ko-KR');
   const pctS = x => Math.round(x * 100) + '%';
+  const shareS = x => x < 0.1 ? (Math.round(x * 1000) / 10) + '%' : Math.round(x * 100) + '%';
   const normS = s => String(s).normalize('NFKC').toLowerCase().trim();
   const dayStr = (d, y) => { const t = new Date(d * 86400000); return (y ? t.getUTCFullYear() + '.' : '') + String(t.getUTCMonth() + 1).padStart(2, '0') + '.' + String(t.getUTCDate()).padStart(2, '0'); };
   const tsStr = ts => new Date(ts * 1000).toLocaleString('ko-KR', { year: '2-digit', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
-  const riskCls = r => r >= 55 ? 'bad' : r >= 30 ? 'warn' : 'good';
-  const VCLS = { '위험 경보': 'bad', '부정 우세': 'warn', '흥 (긍정 우세)': 'good', '혼조': 'neu', '데이터 부족': 'mute' };
-  const VSEV = { '위험 경보': 4, '부정 우세': 3, '혼조': 2, '흥 (긍정 우세)': 1, '데이터 부족': 0 };
+  const VCLS = { '부정 우세': 'warn', '긍정 우세': 'good', '혼조': 'neu', '데이터 부족': 'mute' };
+  const VSEV = { '긍정 우세': 3, '혼조': 2, '부정 우세': 1, '데이터 부족': 0 };
+  const RANK_MAX = 20;
   const KWC = { f: 'bad', n: 'warn', p: 'good' };
   const MAX_FILE = 1024 ** 3, MAX_FILES = 50, LS_KEY = 'chainpulse.dict.v1';
   const DEFAULT_DICT = '# 형식 →  프로젝트명: 별칭1, 별칭2, ...   (대소문자 무시, # 은 주석)\nBitcoin: btc, $btc, 비트코인\nEthereum: eth, $eth, 이더리움\nSolana: sol, $sol, 솔라나\nAbstract: abstract, 앱스트랙트, 앱스트렉트, 압스트랙트';
-  const COLS = [['name', '프로젝트'], ['verdict', '판정'], ['risk', '위험도'], ['m', '언급'], ['nChans', '방'], ['pos', '긍정'], ['neg', '부정'], ['flag', '사기패턴'], ['dupShare', '도배'], ['trend', '2주 추세']];
+  const COLS = [['rank', '순위'], ['name', '프로젝트'], ['verdict', '판정'], ['m', '언급'], ['share', '점유율'], ['nChans', '방'], ['pos', '긍정'], ['neg', '부정'], ['dupShare', '반복 문구'], ['trend', '2주 추세']];
   const CP = { l: 44, r: 12, t: 14, b: 26 };
 
   const E = {};
   ['drop','fileInput','fileList','dict','dFrom','dTo','minM','autoTags','kNeg','kPos','kFlag','runBtn','baseOn','baseBox','baseList','baseAsOf','progress','pBar','pLabel','pPct','cancelBtn',
-   'results','kpis','warns','rankRisk','rankGood','q','vf','csvBtn','thead','tbody','detail','toast'].forEach(id => E[id] = $(id));
+   'results','kpis','warns','rankList','rankHint','rq','q','vf','csvBtn','thead','tbody','detail','toast'].forEach(id => E[id] = $(id));
 
-  const state = { files: [], result: null, worker: null, cleanup: null, running: false, selected: -1, sortKey: 'risk', sortDir: -1 };
+  const state = { files: [], result: null, worker: null, cleanup: null, running: false, selected: -1, sortKey: 'rank', sortDir: 1, dict: [] };
 
   /* ---------- 기본 내장 채팅방 (gzip + base64) : 한 번만 디코딩 후 원문 노드 제거 ---------- */
   let BASE_BLOB = null, BASE_META = [];
@@ -673,7 +676,7 @@ async function runAnalysis(payload, report) {
     if (dn) dn.remove();
     if (mn) mn.remove();
   })();
-  let WORKER_SRC = null, toastT = 0, saveT = 0, qT = 0;
+  let WORKER_SRC = null, toastT = 0, saveT = 0, qT = 0, rqT = 0;
 
   /* ---------- 공통 ---------- */
   function toast(msg) {
@@ -798,6 +801,7 @@ async function runAnalysis(payload, report) {
     const payload = buildPayload(files);
     if (payload && !payload.base && !files.length) { toast('분석할 채팅방이 없어요. 기본 방을 켜거나 파일을 추가해 주세요.'); return; }
     if (!payload) return;
+    state.dict = payload.projects;
     let worker = null, url = null;
     try { url = URL.createObjectURL(new Blob([getWorkerSrc()], { type: 'text/javascript' })); worker = new Worker(url); }
     catch (e) { if (url) URL.revokeObjectURL(url); url = null; worker = null; }
@@ -837,9 +841,17 @@ async function runAnalysis(payload, report) {
   function finish(res) {
     setRunning(false);
     if (!res || !Array.isArray(res.projects)) { fail('결과를 만들지 못했어요.'); return; }
+    const aliasOf = new Map();
+    for (const d of state.dict || []) aliasOf.set(d.name, d.aliases.map(normS).join('\n'));
+    const tot = Math.max(1, (res.meta && res.meta.matched) || 0);
+    let prevM = -1, prevRank = 0;
     res.projects.forEach((p, i) => {
       p._i = i;
       p._n = normS(p.name);
+      p._a = p.auto ? p._n.slice(1) : (aliasOf.get(p.name) || '');
+      p.rank = p.m === prevM ? prevRank : i + 1;
+      prevM = p.m; prevRank = p.rank;
+      p.share = p.m / tot;
       p.trend = p.prior > 0 ? (p.recent - p.prior) / p.prior : (p.recent > 0 ? Infinity : 0);
     });
     state.result = res; state.selected = -1;
@@ -853,7 +865,6 @@ async function runAnalysis(payload, report) {
   function renderAll() {
     const res = state.result, m = res.meta, ps = res.projects;
     E.results.classList.remove('hidden');
-    const nBad = ps.filter(p => p.verdict === '위험 경보').length;
     const nGroup = (m.chats || []).filter(c => c.kind === '그룹').length;
     const kpi = (l, v, s, cls, small) => el('div', { class: 'card kpi' }, el('div', { class: 'kpi-l', text: l }),
       el('div', { class: 'kpi-v' + (small ? ' sm' : '') + (cls ? ' ' + cls : ''), text: v }), el('div', { class: 'kpi-s', text: s }));
@@ -861,31 +872,45 @@ async function runAnalysis(payload, report) {
       kpi('분석 메시지', fmt(m.scanned || 0), '프로젝트 언급 ' + fmt(m.matched || 0) + '건'),
       kpi('채팅방', fmt((m.chats || []).length), '그룹 ' + nGroup + ' · 채널 ' + ((m.chats || []).length - nGroup)),
       kpi('탐지 프로젝트', fmt(ps.length), '자동 탐지 ' + ps.filter(p => p.auto).length + '개'),
-      kpi('위험 경보', fmt(nBad), '위험도 55 이상', nBad ? 'bad' : ''),
+      kpi('언급 1위', ps.length ? ps[0].name : '—', ps.length ? '언급 ' + fmt(ps[0].m) + '건 · 점유율 ' + shareS(ps[0].share) : '탐지된 프로젝트 없음', '', true),
       kpi('데이터 기간', m.span ? dayStr(m.minDay, true) + ' – ' + dayStr(m.maxDay, true) : '—', m.span ? m.span + '일' : '기간 내 메시지 없음', '', true));
     const w = (res.warnings || []).slice(0, 10).map(t => el('div', { text: '⚠ ' + t }));
     if (!ps.length) w.push(el('div', { text: '⚠ 사전에 등록된 프로젝트나 $티커 언급을 찾지 못했어요. 사전 별칭이나 기간을 확인해 주세요.' }));
     E.warns.replaceChildren(...w);
 
-    const rankItem = (p, i, score, cls) => el('li', { class: 'rank-i', tabindex: 0, 'data-idx': p._i },
-      el('span', { class: 'rk-n', text: String(i + 1) }),
-      el('div', { class: 'rk-body' }, el('div', { class: 'rk-name', text: p.name }),
-        el('div', { class: 'rk-sub', text: '언급 ' + fmt(p.m) + ' · 부정 ' + fmt(p.neg) + ' · 긍정 ' + fmt(p.pos) + (p.flag ? ' · 사기패턴 ' + fmt(p.flag) : '') })),
-      el('span', { class: 'chip ' + (VCLS[p.verdict] || 'neu'), text: p.verdict }),
-      el('span', { class: 'rk-score ' + cls, text: score }));
-    const risky = ps.filter(p => p.m >= 5 && p.risk >= 25).sort((a, b) => b.risk - a.risk).slice(0, 6);
-    const goodScore = p => p.sentiment * Math.log2(p.m + 1);
-    const good = ps.filter(p => p.m >= 5 && p.verdict === '흥 (긍정 우세)').sort((a, b) => goodScore(b) - goodScore(a)).slice(0, 6);
-    E.rankRisk.replaceChildren(...(risky.length ? risky.map((p, i) => rankItem(p, i, String(p.risk), riskCls(p.risk))) : [el('li', { class: 'empty', text: '뚜렷한 위험 신호가 있는 프로젝트가 없어요.' })]));
-    E.rankGood.replaceChildren(...(good.length ? good.map((p, i) => rankItem(p, i, '+' + Math.round(p.sentiment * 100), 'good')) : [el('li', { class: 'empty', text: '긍정 우세 프로젝트가 없어요.' })]));
-
+    renderRank();
     renderHead(); renderTable();
     if (ps.length) {
-      const first = risky[0] || ps[0];
-      renderDetail(first._i, false);
+      renderDetail(ps[0]._i, false);
       E.detail.classList.remove('hidden');
     } else { E.detail.replaceChildren(); E.detail.classList.add('hidden'); }
   }
+
+  /* ---------- 언급 순위 + 프로젝트 검색 ---------- */
+  function renderRank() {
+    const res = state.result;
+    if (!res) return;
+    const ps = res.projects, q = normS(E.rq.value).replace(/^\$/, '');
+    const hits = q ? ps.filter(p => p._n.includes(q) || p._a.includes(q)) : ps;
+    const list = hits.slice(0, RANK_MAX);
+    const frag = document.createDocumentFragment();
+    for (const p of list) {
+      const tr = trendStr(p);
+      frag.append(el('li', { class: 'rank-i', tabindex: 0, 'data-idx': p._i, title: p.name + ' 상세 분석 보기' },
+        el('span', { class: 'rk-n', text: String(p.rank) }),
+        el('div', { class: 'rk-body' }, el('div', { class: 'rk-name', text: p.name }),
+          el('div', { class: 'rk-sub', text: '언급 ' + fmt(p.m) + ' · 방 ' + fmt(p.nChans) + '개' + (tr !== '—' ? ' · 2주 ' + tr : '') })),
+        el('span', { class: 'chip ' + (VCLS[p.verdict] || 'neu'), text: p.verdict }),
+        el('span', { class: 'rk-score acc', text: shareS(p.share) })));
+    }
+    if (!list.length) frag.append(el('li', { class: 'empty', text: q ? '"' + E.rq.value.trim().slice(0, 60) + '"와 일치하는 프로젝트가 없어요.' : '탐지된 프로젝트가 없어요.' }));
+    E.rankList.style.setProperty('--rows', String(Math.max(1, Math.ceil(list.length / 2))));
+    E.rankList.replaceChildren(frag);
+    E.rankHint.textContent = !ps.length ? '' : q
+      ? '전체 ' + fmt(ps.length) + '개 중 ' + fmt(hits.length) + '개 일치' + (hits.length > RANK_MAX ? ' · 상위 ' + RANK_MAX + '개 표시' : '') + ' · 순위는 전체 언급량 기준 · 클릭하면 상세 분석으로 이동'
+      : '전체 ' + fmt(ps.length) + '개 중 상위 ' + fmt(list.length) + '개 · 점유율 = 프로젝트 언급 메시지 중 비중 · 클릭하면 상세 분석으로 이동';
+  }
+  E.rq.addEventListener('input', () => { clearTimeout(rqT); rqT = setTimeout(renderRank, 120); });
 
   function renderHead() {
     E.thead.replaceChildren(...COLS.map(([k, l]) => el('th', { 'aria-sort': state.sortKey === k ? (state.sortDir > 0 ? 'ascending' : 'descending') : null },
@@ -896,7 +921,7 @@ async function runAnalysis(payload, report) {
     if (!b) return;
     const k = b.dataset.k;
     if (!COLS.some(c => c[0] === k)) return;
-    if (state.sortKey === k) state.sortDir *= -1; else { state.sortKey = k; state.sortDir = k === 'name' ? 1 : -1; }
+    if (state.sortKey === k) state.sortDir *= -1; else { state.sortKey = k; state.sortDir = (k === 'name' || k === 'rank') ? 1 : -1; }
     renderHead(); renderTable();
   });
   const trendStr = p => p.trend === Infinity ? '신규' : (!p.recent && !p.prior) ? '—' : (p.trend > 0 ? '▲ ' : p.trend < 0 ? '▼ ' : '') + Math.abs(Math.round(p.trend * 100)) + '%';
@@ -913,15 +938,18 @@ async function runAnalysis(payload, report) {
       else r = a[k] - b[k];
       return (r || b.m - a.m) * (k === 'name' || r ? dir : 1);
     });
+    const topM = res.projects.length ? Math.max(1, res.projects[0].m) : 1;
     const frag = document.createDocumentFragment();
     for (const p of list) {
       frag.append(el('tr', { 'data-idx': p._i, tabindex: 0, class: p._i === state.selected ? 'sel' : null },
+        el('td', null, el('b', { text: String(p.rank) })),
         el('td', { class: 'name', title: p.name }, p.name, p.auto ? el('small', { text: 'AUTO' }) : null),
         el('td', null, el('span', { class: 'chip ' + (VCLS[p.verdict] || 'neu'), text: p.verdict })),
-        el('td', null, el('div', { class: 'riskcell' }, el('div', { class: 'rbar' }, el('i', { style: 'width:' + p.risk + '%' })), el('b', { text: String(p.risk) }))),
-        el('td', { text: fmt(p.m) }), el('td', { text: fmt(p.nChans) }),
+        el('td', { text: fmt(p.m) }),
+        el('td', null, el('div', { class: 'riskcell' }, el('div', { class: 'rbar acc' }, el('i', { style: 'width:' + Math.max(2, Math.round(p.m / topM * 100)) + '%' })), el('span', { text: shareS(p.share) }))),
+        el('td', { text: fmt(p.nChans) }),
         el('td', { class: p.pos ? 'up' : null, text: fmt(p.pos) }), el('td', { class: p.neg ? 'down' : null, text: fmt(p.neg) }),
-        el('td', { class: p.flag ? 'down' : null, text: fmt(p.flag) }), el('td', { text: pctS(p.dupShare) }),
+        el('td', { text: pctS(p.dupShare) }),
         el('td', { class: p.trend > 0 ? 'up' : p.trend < 0 ? 'down' : null, text: trendStr(p) })));
     }
     if (!list.length) frag.append(el('tr', null, el('td', { colspan: COLS.length, class: 'empty', text: '조건에 맞는 프로젝트가 없어요.' })));
@@ -936,8 +964,8 @@ async function runAnalysis(payload, report) {
     const i = Number(t.dataset.idx);
     if (Number.isInteger(i)) renderDetail(i, scroll);
   };
-  [E.rankRisk, E.rankGood, E.tbody].forEach((node, n) => {
-    const scroll = n < 2 || true;
+  [E.rankList, E.tbody].forEach(node => {
+    const scroll = true;
     node.addEventListener('click', e => pickIdx(e, scroll));
     node.addEventListener('keydown', e => { if (e.key === 'Enter') pickIdx(e, scroll); });
   });
@@ -946,15 +974,17 @@ async function runAnalysis(payload, report) {
   function reasons(p) {
     const r = [];
     if (p.m < 5) r.push(['mute', '언급이 5건 미만이라 판단 근거가 부족합니다.']);
-    if (p.r1 >= 0.5 && p.neg >= 3) r.push(['bad', '신호가 있는 메시지 중 부정 비중이 ' + pctS(p.r1) + '입니다.']);
-    if (p.flag > 0) r.push([p.flag / p.m >= 0.1 ? 'bad' : 'warn', '사기·피싱 패턴 문구가 ' + fmt(p.flag) + '건(' + pctS(p.flag / p.m) + ') 발견됐습니다.']);
-    if (p.dupShare >= 0.15) r.push(['warn', '같은 문구가 반복된 도배 메시지가 ' + pctS(p.dupShare) + '입니다. 홍보 봇이나 조직적 펌핑 가능성.']);
+    const total = state.result ? state.result.projects.length : 0;
+    r.push(['neu', '전체 ' + fmt(total) + '개 프로젝트 중 언급 ' + p.rank + '위 · 프로젝트 언급 메시지의 ' + shareS(p.share) + '를 차지합니다.']);
+    if (p.nChans > 1) r.push(['neu', fmt(p.nChans) + '개 채팅방에서 언급됐습니다.']);
+    if (p.sentiment <= -0.15 && p.neg >= 3) r.push(['warn', '부정 신호(' + fmt(p.neg) + '건)가 긍정(' + fmt(p.pos) + '건)보다 우세합니다.']);
+    if (p.dupShare >= 0.15) r.push(['warn', '같은 문구가 반복된 메시지가 ' + pctS(p.dupShare) + '입니다. 홍보성 반복 게시일 수 있어요.']);
     if (p.r4 > 0) r.push(['warn', '한 작성자가 언급의 ' + pctS(p.authorShare) + '를 차지합니다.']);
     if (p.trend === Infinity) r.push(['neu', '최근 2주 사이 새로 언급되기 시작했습니다.']);
     else if (p.prior >= 5 && p.trend <= -0.5) r.push(['warn', '최근 2주 언급이 직전 2주보다 ' + pctS(-p.trend) + ' 줄었습니다. 관심 이탈 신호.']);
     else if (p.prior >= 5 && p.trend >= 1) r.push(['neu', '최근 2주 언급이 직전 2주보다 ' + pctS(p.trend) + ' 늘었습니다.']);
     if (p.sentiment >= 0.15 && p.pos >= 3) r.push(['good', '긍정 신호(' + fmt(p.pos) + '건)가 부정(' + fmt(p.neg) + '건)보다 우세합니다.']);
-    if (!r.length) r.push(['neu', '뚜렷한 위험·호재 신호가 없습니다.']);
+    if (r.length < 2) r.push(['neu', '뚜렷한 긍정·부정 신호가 없습니다.']);
     return r;
   }
   function renderDetail(i, scroll) {
@@ -969,10 +999,11 @@ async function runAnalysis(payload, report) {
     const head = el('div', { class: 'd-head' },
       el('div', null, el('div', { class: 'd-kicker', text: p.auto ? '자동 탐지 · 캐시태그' : '프로젝트 사전' }), el('h2', { class: 'd-title', text: p.name })),
       el('span', { class: 'chip lg ' + (VCLS[p.verdict] || 'neu'), text: p.verdict }));
+    const topM = res.projects.length ? Math.max(1, res.projects[0].m) : 1;
     const gauge = el('div', { class: 'gauge' },
-      el('div', { class: 'g-top' }, el('span', { text: '위험도' }), el('b', { class: 'g-num ' + riskCls(p.risk), text: String(p.risk) }), el('span', { class: 'g-max', text: '/ 100' })),
-      el('div', { class: 'g-track' }, el('i', { style: 'width:' + p.risk + '%' })),
-      el('div', { class: 'g-scale' }, el('span', { text: '안정' }), el('span', { text: '주의' }), el('span', { text: '위험' })),
+      el('div', { class: 'g-top' }, el('span', { text: '언급 순위' }), el('b', { class: 'g-num', text: p.rank + '위' }), el('span', { class: 'g-max', text: '/ ' + fmt(res.projects.length) + '개' })),
+      el('div', { class: 'g-track acc' }, el('i', { style: 'width:' + Math.max(2, Math.round(p.m / topM * 100)) + '%' })),
+      el('div', { class: 'g-scale' }, el('span', { text: '0' }), el('span', { text: '1위 대비 ' + pctS(p.m / topM) }), el('span', { text: fmt(topM) + '건' })),
       el('ul', { class: 'reasons' }, ...reasons(p).map(([c, t]) => el('li', { class: c, text: t }))));
     const stat = (l, v) => el('div', { class: 'stat' }, el('div', { class: 'stat-l', text: l }), el('div', { class: 'stat-v', text: v }));
     const canvas = el('canvas', { class: 'chart', role: 'img', 'aria-label': p.name + ' 언급 및 신호 추이' });
@@ -982,7 +1013,7 @@ async function runAnalysis(payload, report) {
     const right = el('div', null,
       el('div', { class: 'stats' },
         stat('언급', fmt(p.m)), stat('채팅방', fmt(p.nChans)), stat('긍정 신호', fmt(p.pos)), stat('부정 신호', fmt(p.neg)),
-        stat('사기·피싱 패턴', fmt(p.flag)), stat('도배 비율', pctS(p.dupShare)),
+        stat('언급 점유율', shareS(p.share)), stat('반복 문구 비율', pctS(p.dupShare)),
         stat('작성자 수', p.distinctAuthors ? fmt(p.distinctAuthors) : '—'), stat('2주 추세', trendStr(p))),
       el('div', { class: 'chart-box' },
         el('div', { class: 'chart-h' }, el('span', { text: unit + ' 추이 · 위: 언급량 / 아래: 긍정·부정 신호' }),
@@ -996,10 +1027,10 @@ async function runAnalysis(payload, report) {
         : [el('div', { class: 'empty', text: '—' })]));
     const kwRow = (title, list, cls) => list.length ? [el('div', { class: 'sec-t', text: title }),
       el('div', { class: 'kws' }, ...list.map(([k, c]) => el('span', { class: 'chip ' + cls }, k, el('b', { text: fmt(c) }))))] : [];
-    const kws = el('div', null, ...kwRow('사기·피싱 패턴', p.kwFlag, 'bad'), ...kwRow('부정 키워드', p.kwNeg, 'warn'), ...kwRow('긍정 키워드', p.kwPos, 'good'));
+    const kws = el('div', null, ...kwRow('주의 문구', p.kwFlag, 'bad'), ...kwRow('부정 키워드', p.kwNeg, 'warn'), ...kwRow('긍정 키워드', p.kwPos, 'good'));
     if (!kws.childNodes.length) kws.append(el('div', { class: 'sec-t', text: '신호 키워드' }), el('div', { class: 'empty', text: '감지된 신호 키워드가 없어요.' }));
 
-    const msgs = p.samples.length ? [el('div', { class: 'sec-t', style: 'margin-top:22px', text: '대표 메시지 (위험·긍정 신호 포함, 최신순)' }),
+    const msgs = p.samples.length ? [el('div', { class: 'sec-t', style: 'margin-top:22px', text: '대표 메시지 (신호 키워드 포함, 최신순)' }),
       el('ul', { class: 'msgs', style: 'margin-top:0' }, ...p.samples.map(s => el('li', { class: 'msg' },
         el('div', { class: 'msg-meta' }, el('span', { text: tsStr(s.ts) }), el('span', { text: s.chan }), el('span', { text: s.author })),
         el('p', { class: 'msg-text', text: s.text }),
@@ -1104,14 +1135,14 @@ async function runAnalysis(payload, report) {
   E.csvBtn.addEventListener('click', () => {
     const res = state.result;
     if (!res || !res.projects.length) { toast('내보낼 결과가 없어요.'); return; }
-    const head = ['프로젝트', '판정', '위험도', '언급', '채팅방수', '긍정', '부정', '사기패턴', '도배비율(%)', '작성자집중(%)', '최근14일', '직전14일', '첫언급', '마지막언급', '자동탐지'];
+    const head = ['순위', '프로젝트', '판정', '언급', '점유율(%)', '채팅방수', '긍정', '부정', '주의문구', '반복문구비율(%)', '작성자집중(%)', '최근14일', '직전14일', '첫언급', '마지막언급', '자동탐지'];
     const rows = [head.map(csvCell).join(',')];
-    for (const p of res.projects) rows.push([p.name, p.verdict, p.risk, p.m, p.nChans, p.pos, p.neg, p.flag,
+    for (const p of res.projects) rows.push([p.rank, p.name, p.verdict, p.m, Math.round(p.share * 1000) / 10, p.nChans, p.pos, p.neg, p.flag,
       Math.round(p.dupShare * 100), Math.round(p.authorShare * 100), p.recent, p.prior, isoDay(p.first), isoDay(p.last), p.auto ? 'Y' : 'N'].map(csvCell).join(','));
     const blob = new Blob(['\uFEFF' + rows.join('\r\n')], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const d = new Date();
-    const a = el('a', { href: url, download: 'chainpulse_report_' + d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') + '.csv' });
+    const a = el('a', { href: url, download: 'tickerlens_report_' + d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') + '.csv' });
     document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1500);
   });
