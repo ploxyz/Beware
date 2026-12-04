@@ -225,6 +225,11 @@ canvas.chart{display:block;width:100%;height:240px}
 .msg-meta span+span::before{content:'·';margin-right:10px}
 .msg-text{font-size:13.5px;margin:6px 0 8px;white-space:pre-wrap;word-break:break-word;color:#22262f}
 .msg-tags{display:flex;gap:5px;flex-wrap:wrap}
+.msg-text.clamp{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;line-clamp:5;overflow:hidden}
+.msg-toggle{border:0;background:none;color:var(--accent);font-weight:700;font-size:12px;cursor:pointer;padding:0;margin:-2px 0 8px}
+.msg-toggle:hover{text-decoration:underline}
+.msg-toggle:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+.more-wrap{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:14px}
 footer{position:relative;z-index:1;text-align:center;font-size:12px;color:var(--dim);padding:0 20px 40px}
 .toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);opacity:0;pointer-events:none;z-index:50;color:#fff;
   background:linear-gradient(180deg,#2a2f3b,#12151d);border:1px solid #0b0d12;padding:12px 18px;border-radius:14px;font-size:13px;
@@ -375,6 +380,7 @@ async function runAnalysis(payload, report) {
   const fnv = s => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return h >>> 0; };
   const topN = (map, n) => [...map].sort((a, b) => b[1] - a[1]).slice(0, n);
   const tick = () => new Promise(r => setTimeout(r, 0));
+  const MSG_KEEP = 300, MSG_LEN = 3000;
 
 
   report({ type: 'progress', pct: 0, label: '분석 준비 중…' });
@@ -389,7 +395,7 @@ async function runAnalysis(payload, report) {
   const tagRe = /(?<![a-z0-9$])\$([a-z][a-z0-9]{1,9})(?![a-z0-9])/g;
 
   const mkProj = (name, auto) => ({ name, auto, m: 0, pos: 0, neg: 0, flag: 0, chans: new Map(), authors: new Map(), authorMsgs: 0,
-    hashes: new Map(), days: new Map(), kwNeg: new Map(), kwPos: new Map(), kwFlag: new Map(), samples: [], first: Infinity, last: -Infinity });
+    hashes: new Map(), days: new Map(), kwNeg: new Map(), kwPos: new Map(), kwFlag: new Map(), samples: [], msgs: [], first: Infinity, last: -Infinity });
   const projects = [], aliasMap = new Map(), autoIdx = new Map();
   let dict = Array.isArray(payload.projects) ? payload.projects.slice(0, 500) : [];
   for (const p of dict) {
@@ -541,14 +547,12 @@ async function runAnalysis(payload, report) {
       const day = Math.floor(ts / 86400);
       const author = (isChannel || compact) ? null : String(mg.from_id || mg.from || '');
       const pr = flg ? 3 : neg ? 2 : pos ? 1 : 0;
-      let sample = null;
-      if (pr) {
-        const tags = [];
-        if (flg) for (const k of flg) tags.push([k, 'f']);
-        if (neg) for (const k of neg) tags.push([k, 'n']);
-        if (pos) for (const k of pos) tags.push([k, 'p']);
-        sample = { ts, pr, chan: cname, author: (isChannel || compact) ? cname : String(mg.from || '익명').slice(0, 40), text: raw.slice(0, 300), tags: tags.slice(0, 5) };
-      }
+      const tags = [];
+      if (flg) for (const k of flg) tags.push([k, 'f']);
+      if (neg) for (const k of neg) tags.push([k, 'n']);
+      if (pos) for (const k of pos) tags.push([k, 'p']);
+      const rec = { ts, pr, chan: cname, author: (isChannel || compact) ? cname : String(mg.from || '익명').slice(0, 40), text: raw.slice(0, MSG_LEN), tags: tags.slice(0, 5) };
+      const sample = pr ? rec : null;
       for (const i of hits) {
         const p = projects[i];
         p.m++;
@@ -563,6 +567,9 @@ async function runAnalysis(payload, report) {
         d[0]++; if (pos) d[1]++; if (neg) d[2]++;
         if (ts < p.first) p.first = ts;
         if (ts > p.last) p.last = ts;
+        const ml = p.msgs;
+        ml.push(rec);
+        if (ml.length >= MSG_KEEP * 2) { ml.sort((a, b) => b.ts - a.ts); ml.length = MSG_KEEP; }
         if (sample) {
           const a = p.samples;
           if (a.length < 8) a.push(sample);
@@ -612,7 +619,7 @@ async function runAnalysis(payload, report) {
       chans: topN(p.chans, 6), nChans: p.chans.size, dupShare, authorShare, distinctAuthors: p.authors.size,
       r1, r4, sentiment, verdict, recent, prior, first: p.first, last: p.last,
       kwNeg: topN(p.kwNeg, 8), kwPos: topN(p.kwPos, 8), kwFlag: topN(p.kwFlag, 8),
-      samples: p.samples.sort((a, b) => b.ts - a.ts), sm, sp, sn });
+      samples: p.samples.sort((a, b) => b.ts - a.ts), msgs: p.msgs.sort((a, b) => b.ts - a.ts).slice(0, MSG_KEEP), sm, sp, sn });
   }
   out.sort((a, b) => b.m - a.m);
   let autoCount = 0;
@@ -652,7 +659,7 @@ async function runAnalysis(payload, report) {
   const RANK_MAX = 20;
   const KWC = { f: 'bad', n: 'warn', p: 'good' };
   const MAX_FILE = 1024 ** 3, MAX_FILES = 50, LS_KEY = 'chainpulse.dict.v1';
-  const DEFAULT_DICT = '# 형식 →  프로젝트명: 별칭1, 별칭2, ...   (대소문자 무시, # 은 주석)\nBitcoin: btc, $btc, 비트코인\nEthereum: eth, $eth, 이더리움\nSolana: sol, $sol, 솔라나\nAbstract: abstract, 앱스트랙트, 앱스트렉트, 압스트랙트';
+  const DEFAULT_DICT = '# 형식 →  프로젝트명: 별칭1, 별칭2, ...   (대소문자 무시, # 은 주석)\nBitcoin: btc, $btc, 비트코인\nEthereum: eth, $eth, 이더리움\nSolana: sol, $sol, 솔라나';
   const COLS = [['rank', '순위'], ['name', '프로젝트'], ['verdict', '판정'], ['m', '언급'], ['share', '점유율'], ['nChans', '방'], ['pos', '긍정'], ['neg', '부정'], ['dupShare', '반복 문구'], ['trend', '2주 추세']];
   const CP = { l: 44, r: 12, t: 14, b: 26 };
 
@@ -685,7 +692,12 @@ async function runAnalysis(payload, report) {
     clearTimeout(toastT);
     toastT = setTimeout(() => E.toast.classList.remove('show'), 3400);
   }
-  try { E.dict.value = localStorage.getItem(LS_KEY) || DEFAULT_DICT; } catch (e) { E.dict.value = DEFAULT_DICT; }
+  const OLD_EX = /^Abstract: abstract, 앱스트랙트, 앱스트렉트, 압스트랙트[ \t]*\r?\n?/m;
+  try {
+    const sv = localStorage.getItem(LS_KEY);
+    E.dict.value = sv ? sv.replace(OLD_EX, '').replace(/\s+$/, '') : DEFAULT_DICT;
+    if (sv && E.dict.value !== sv) localStorage.setItem(LS_KEY, E.dict.value);
+  } catch (e) { E.dict.value = DEFAULT_DICT; }
   E.dict.addEventListener('input', () => {
     clearTimeout(saveT);
     saveT = setTimeout(() => { try { localStorage.setItem(LS_KEY, E.dict.value.slice(0, 50000)); } catch (e) {} }, 400);
@@ -987,6 +999,59 @@ async function runAnalysis(payload, report) {
     if (r.length < 2) r.push(['neu', '뚜렷한 긍정·부정 신호가 없습니다.']);
     return r;
   }
+  const HEADER = document.querySelector('.top');
+  const MORE_STEP = 10, CLAMP_LEN = 260, CLAMP_LINES = 5;
+  const more = { list: [], pos: 0, ul: null, btn: null, info: null, head: null };
+  function msgItem(s) {
+    const lines = (s.text.match(/\n/g) || []).length + 1;
+    const long = s.text.length > CLAMP_LEN || lines > CLAMP_LINES;
+    return el('li', { class: 'msg' },
+      el('div', { class: 'msg-meta' }, el('span', { text: tsStr(s.ts) }), el('span', { text: s.chan }), el('span', { text: s.author })),
+      el('p', { class: 'msg-text' + (long ? ' clamp' : ''), text: s.text }),
+      long ? el('button', { class: 'msg-toggle', type: 'button', 'aria-expanded': 'false', text: '펼치기 ▾' }) : null,
+      s.tags && s.tags.length ? el('div', { class: 'msg-tags' }, ...s.tags.map(([t, c]) => el('span', { class: 'chip ' + (KWC[c] || 'neu'), text: t }))) : null);
+  }
+  function fixClamps(root) {
+    requestAnimationFrame(() => {
+      if (!root.isConnected) return;
+      for (const tx of root.querySelectorAll('.msg-text.clamp')) {
+        if (tx.scrollHeight <= tx.clientHeight + 2) {
+          tx.classList.remove('clamp');
+          const b = tx.nextElementSibling;
+          if (b && b.classList.contains('msg-toggle')) b.remove();
+        }
+      }
+    });
+  }
+  function showMore(n) {
+    if (!more.ul) return;
+    const end = Math.min(more.list.length, more.pos + n);
+    if (end > more.pos) {
+      const frag = document.createDocumentFragment();
+      for (let k = more.pos; k < end; k++) frag.append(msgItem(more.list[k]));
+      more.ul.append(frag);
+      more.pos = end;
+      if (more.ul.isConnected) fixClamps(more.ul);
+    }
+    const left = more.list.length - more.pos;
+    more.btn.classList.toggle('hidden', left <= 0);
+    if (more.head) more.head.classList.toggle('hidden', more.pos === 0);
+    more.btn.textContent = '더보기 (' + fmt(Math.min(MORE_STEP, left)) + '건 / 남은 ' + fmt(left) + '건)';
+    more.info.textContent = fmt(more.pos) + ' / ' + fmt(more.list.length) + '건 표시' + (more.list.length >= 290 ? ' · 최근 언급 300건까지 보관' : '');
+  }
+  E.detail.addEventListener('click', e => {
+    const t = e.target.closest('.msg-toggle');
+    if (t) {
+      const tx = t.previousElementSibling;
+      if (!tx) return;
+      const open = !tx.classList.toggle('clamp');
+      t.textContent = open ? '접기 ▴' : '펼치기 ▾';
+      t.setAttribute('aria-expanded', String(open));
+      return;
+    }
+    if (e.target.closest('.more-btn')) showMore(MORE_STEP);
+  });
+
   function renderDetail(i, scroll) {
     const res = state.result;
     if (!res) return;
@@ -1031,14 +1096,27 @@ async function runAnalysis(payload, report) {
     if (!kws.childNodes.length) kws.append(el('div', { class: 'sec-t', text: '신호 키워드' }), el('div', { class: 'empty', text: '감지된 신호 키워드가 없어요.' }));
 
     const msgs = p.samples.length ? [el('div', { class: 'sec-t', style: 'margin-top:22px', text: '대표 메시지 (신호 키워드 포함, 최신순)' }),
-      el('ul', { class: 'msgs', style: 'margin-top:0' }, ...p.samples.map(s => el('li', { class: 'msg' },
-        el('div', { class: 'msg-meta' }, el('span', { text: tsStr(s.ts) }), el('span', { text: s.chan }), el('span', { text: s.author })),
-        el('p', { class: 'msg-text', text: s.text }),
-        el('div', { class: 'msg-tags' }, ...s.tags.map(([t, c]) => el('span', { class: 'chip ' + (KWC[c] || 'neu'), text: t }))))))] : [];
+      el('ul', { class: 'msgs', style: 'margin-top:0' }, ...p.samples.map(msgItem))] : [];
+
+    const shown = new Set(p.samples);
+    const rest = (p.msgs || []).filter(r => !shown.has(r));
+    more.list = rest; more.pos = 0; more.ul = null; more.btn = null; more.info = null; more.head = null;
+    if (rest.length) {
+      more.ul = el('ul', { class: 'msgs', style: 'margin-top:0' });
+      more.btn = el('button', { class: 'btn sm more-btn', type: 'button' });
+      more.info = el('span', { class: 'hint' });
+      more.head = el('div', { class: 'sec-t', style: 'margin-top:22px', text: p.samples.length ? '그 밖의 언급 메시지 (최신순)' : '언급 메시지 (최신순)' });
+      msgs.push(more.head, more.ul, el('div', { class: 'more-wrap' }, more.btn, more.info));
+      showMore(p.samples.length ? 0 : MORE_STEP);
+    }
 
     E.detail.replaceChildren(head, el('div', { class: 'd-grid' }, gauge, right), el('div', { class: 'd-cols' }, chans, kws), ...msgs);
     mountChart(canvas, p);
-    if (scroll) E.detail.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    fixClamps(E.detail);
+    if (scroll) {
+      const hh = HEADER ? HEADER.getBoundingClientRect().height : 0;
+      window.scrollTo({ top: Math.max(0, E.detail.getBoundingClientRect().top + window.scrollY - hh - 16), behavior: 'smooth' });
+    }
   }
 
   /* ---------- 차트 (캔버스 직접 렌더링, 외부 라이브러리 없음) ---------- */
