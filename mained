@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; worker-src blob:; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>CHAIN PULSE — 텔레그램 코인 여론 분석 · 스캠 조기 경보</title>
+<style>
+:root{
+  --bg:#060a14;--panel:#0d1628;--panel2:#111c33;--line:rgba(150,172,214,.12);--line2:rgba(150,172,214,.22);
+  --text:#e6ebf5;--muted:#8a96ae;--dim:#5f6b84;--accent:#c8a25a;--blue:#5b8def;
+  --good:#2fbf8f;--bad:#ef5b6b;--warn:#f0a43a;--r:16px;
+  --font:'Pretendard','Apple SD Gothic Neo','Malgun Gothic',system-ui,-apple-system,'Segoe UI',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{color-scheme:dark}
+body{font-family:var(--font);background:var(--bg);color:var(--text);line-height:1.55;-webkit-font-smoothing:antialiased;min-height:100vh}
+.bg-glow{position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(900px 520px at 8% -12%,rgba(43,76,140,.38),transparent 62%),
+             radial-gradient(700px 420px at 100% 0,rgba(200,162,90,.08),transparent 60%)}
+.hidden{display:none!important}
+button,input,select,textarea{font:inherit;color:inherit}
+.top{position:relative;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;
+  padding:20px clamp(16px,4vw,48px);border-bottom:1px solid var(--line);background:rgba(6,10,20,.6);backdrop-filter:blur(8px)}
+.brand{display:flex;align-items:center;gap:14px}
+.logo{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:18px;color:#0b1120;
+  background:linear-gradient(135deg,#e6c983,#b08a43);box-shadow:0 6px 24px rgba(200,162,90,.25)}
+.brand-name{font-weight:800;letter-spacing:.22em;font-size:15px}
+.brand-sub{color:var(--muted);font-size:12.5px;margin-top:2px}
+.privacy{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);padding:8px 14px;border:1px solid var(--line2);border-radius:999px;background:rgba(17,28,51,.6)}
+.privacy .dot{width:7px;height:7px;border-radius:50%;background:var(--good);box-shadow:0 0 10px var(--good)}
+.wrap{position:relative;z-index:1;max-width:1320px;margin:0 auto;padding:28px clamp(16px,4vw,48px) 60px;display:flex;flex-direction:column;gap:22px}
+.notice{display:flex;gap:12px;align-items:flex-start;padding:14px 18px;border-radius:12px;border:1px solid rgba(240,164,58,.28);background:rgba(240,164,58,.06);color:#e9cf9f;font-size:13px}
+.notice b{color:#f5d9a6}
+.card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:var(--r);padding:22px;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+.card-h{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.card-h h2{font-size:15.5px;font-weight:700;letter-spacing:-.01em;display:flex;align-items:center;gap:9px}
+.hint{font-size:12px;color:var(--dim)}
+.setup{display:grid;grid-template-columns:1fr 1.1fr;gap:22px}
+.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:170px;border:1.5px dashed var(--line2);border-radius:14px;cursor:pointer;
+  background:rgba(43,76,140,.08);transition:border-color .2s,background .2s;text-align:center;padding:20px;outline:none}
+.drop:hover,.drop:focus-visible,.drop.over{border-color:var(--blue);background:rgba(91,141,239,.10)}
+.drop-ic{font-size:26px;color:var(--blue)}
+.drop-t{font-weight:600;font-size:14.5px}
+.drop-s{font-size:12px;color:var(--dim)}
+.files{list-style:none;display:flex;flex-direction:column;gap:6px;margin-top:12px;max-height:190px;overflow:auto}
+.file{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;background:rgba(255,255,255,.03);border:1px solid var(--line);font-size:13px}
+.f-ic{font-family:ui-monospace,Consolas,monospace;font-size:11px;color:var(--accent)}
+.f-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.f-size{color:var(--dim);font-size:12px;font-variant-numeric:tabular-nums}
+.f-x{border:0;background:transparent;color:var(--dim);font-size:18px;line-height:1;cursor:pointer;padding:0 4px}
+.f-x:hover{color:var(--bad)}
+.guide{margin-top:14px;font-size:13px;color:var(--muted)}
+.guide summary{cursor:pointer;color:#b9c4da;font-weight:600;font-size:13px;list-style:none}
+.guide summary::before{content:'▸ ';color:var(--accent)}
+.guide[open] summary::before{content:'▾ '}
+.guide ol{padding-left:20px;margin-top:10px;display:flex;flex-direction:column;gap:4px}
+.guide code{font-family:ui-monospace,Consolas,monospace;font-size:12px;background:rgba(255,255,255,.06);padding:1px 6px;border-radius:5px}
+.lbl{display:block;font-size:12.5px;font-weight:600;color:#b9c4da;margin:0 0 6px}
+.lbl span{font-weight:400;color:var(--dim);margin-left:6px}
+textarea,input[type=date],input[type=number],input[type=search],input[type=text],select{
+  width:100%;background:#0a1222;border:1px solid var(--line2);border-radius:10px;padding:10px 12px;font-size:13px;outline:none;transition:border-color .15s}
+textarea:focus,input:focus,select:focus{border-color:var(--blue)}
+textarea{min-height:150px;resize:vertical;font-family:ui-monospace,Consolas,'D2Coding',monospace;font-size:12.5px;line-height:1.6}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-top:14px}
+.chk{display:flex;align-items:center;gap:8px;margin-top:14px;font-size:13px;color:var(--muted);cursor:pointer}
+.chk input{accent-color:var(--blue);width:16px;height:16px}
+.kw{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.actions{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+.btn{border:1px solid var(--line2);background:rgba(255,255,255,.04);border-radius:10px;padding:11px 18px;font-size:13.5px;font-weight:600;cursor:pointer;transition:transform .1s,background .2s,border-color .2s}
+.btn:hover{border-color:var(--blue)}
+.btn:active{transform:translateY(1px)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.primary{background:linear-gradient(135deg,#3a63b8,#2b4c8c);border-color:transparent;box-shadow:0 6px 20px rgba(43,76,140,.45)}
+.btn.primary:hover{background:linear-gradient(135deg,#4673cc,#3158a0)}
+.btn.sm{padding:9px 14px;font-size:12.5px}
+.progress{padding:18px 22px}
+.p-row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px;font-size:13px;color:var(--muted)}
+.p-track{height:6px;border-radius:99px;background:rgba(255,255,255,.06);overflow:hidden}
+.p-bar{height:100%;width:0;background:linear-gradient(90deg,var(--blue),var(--accent));transition:width .25s}
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:14px}
+.kpi{padding:18px 20px}
+.kpi-l{font-size:12px;color:var(--muted);font-weight:600}
+.kpi-v{font-size:24px;font-weight:800;letter-spacing:-.02em;margin-top:6px;font-variant-numeric:tabular-nums}
+.kpi-v.sm{font-size:16px;margin-top:10px}
+.kpi-v.bad{color:#ff8a96}
+.kpi-s{font-size:12px;color:var(--dim);margin-top:4px}
+.warns{display:flex;flex-direction:column;gap:6px}
+.warns div{font-size:12.5px;color:#e9cf9f;padding:8px 14px;border-radius:10px;background:rgba(240,164,58,.06);border:1px solid rgba(240,164,58,.2)}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.pip{width:9px;height:9px;border-radius:50%}
+.pip.bad{background:var(--bad);box-shadow:0 0 12px var(--bad)}
+.pip.good{background:var(--good);box-shadow:0 0 12px var(--good)}
+.rank{list-style:none;display:flex;flex-direction:column;gap:8px}
+.rank-i{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.02);cursor:pointer;transition:border-color .15s,background .15s;outline:none}
+.rank-i:hover,.rank-i:focus-visible{border-color:var(--line2);background:rgba(91,141,239,.06)}
+.rk-n{width:24px;font-weight:800;color:var(--dim);font-variant-numeric:tabular-nums}
+.rk-body{flex:1;min-width:0}
+.rk-name{font-weight:700;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rk-sub{font-size:12px;color:var(--dim);margin-top:2px}
+.rk-score{font-weight:800;font-size:18px;font-variant-numeric:tabular-nums}
+.rk-score.bad{color:#ff8a96}.rk-score.warn{color:#f5c27a}.rk-score.good{color:#5fe0b2}
+.empty{color:var(--dim);font-size:13px;padding:14px;text-align:center}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+.tools input{width:200px}.tools select{width:150px}
+.table-wrap{overflow:auto;max-height:560px;border-radius:12px;border:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+thead th{position:sticky;top:0;z-index:1;background:#0f1930;text-align:left;font-weight:600;color:var(--muted);font-size:12px;border-bottom:1px solid var(--line2);white-space:nowrap;padding:0}
+th button{all:unset;display:block;width:100%;padding:11px 14px;cursor:pointer;box-sizing:border-box}
+th button:hover{color:var(--text)}
+th[aria-sort=ascending] button::after{content:' ▲';color:var(--accent)}
+th[aria-sort=descending] button::after{content:' ▼';color:var(--accent)}
+tbody td{padding:11px 14px;border-bottom:1px solid var(--line);white-space:nowrap}
+tbody tr{cursor:pointer;transition:background .12s;outline:none}
+tbody tr:hover,tbody tr:focus-visible{background:rgba(91,141,239,.06)}
+tbody tr.sel{background:rgba(91,141,239,.12)}
+td.name{font-weight:700;max-width:240px;overflow:hidden;text-overflow:ellipsis}
+td.name small{font-weight:500;color:var(--dim);margin-left:6px;font-size:11px}
+.riskcell{display:flex;align-items:center;gap:8px}
+.rbar{width:60px;height:5px;border-radius:99px;background:rgba(255,255,255,.07);overflow:hidden}
+.rbar i{display:block;height:100%;background:linear-gradient(90deg,var(--good),var(--warn),var(--bad));background-size:60px 100%}
+.up{color:#5fe0b2}.down{color:#ff8a96}
+.chip{display:inline-block;font-size:11.5px;font-weight:700;padding:3px 10px;border-radius:999px;border:1px solid;white-space:nowrap}
+.chip.lg{font-size:13px;padding:6px 14px}
+.chip.bad{color:#ff8a96;background:rgba(239,91,107,.12);border-color:rgba(239,91,107,.35)}
+.chip.warn{color:#f5c27a;background:rgba(240,164,58,.10);border-color:rgba(240,164,58,.32)}
+.chip.good{color:#5fe0b2;background:rgba(47,191,143,.10);border-color:rgba(47,191,143,.32)}
+.chip.neu{color:#a9b8d6;background:rgba(91,141,239,.08);border-color:rgba(91,141,239,.25)}
+.chip.mute{color:var(--dim);background:rgba(255,255,255,.03);border-color:var(--line2)}
+.d-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+.d-kicker{font-size:11.5px;letter-spacing:.14em;color:var(--accent);font-weight:700;text-transform:uppercase}
+.d-title{font-size:26px;font-weight:800;letter-spacing:-.02em;margin-top:4px;word-break:break-all}
+.d-grid{display:grid;grid-template-columns:300px 1fr;gap:22px;margin-top:20px}
+.gauge{padding:18px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.02)}
+.g-top{display:flex;align-items:baseline;gap:8px;font-size:12.5px;color:var(--muted)}
+.g-num{font-size:40px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.g-num.bad{color:#ff8a96}.g-num.warn{color:#f5c27a}.g-num.good{color:#5fe0b2}
+.g-max{color:var(--dim)}
+.g-track{height:8px;border-radius:99px;background:linear-gradient(90deg,rgba(47,191,143,.25),rgba(240,164,58,.25),rgba(239,91,107,.25));margin-top:10px;position:relative}
+.g-track i{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:linear-gradient(90deg,var(--good),var(--warn),var(--bad))}
+.g-scale{display:flex;justify-content:space-between;font-size:11px;color:var(--dim);margin-top:6px}
+.reasons{list-style:none;display:flex;flex-direction:column;gap:7px;margin-top:16px}
+.reasons li{font-size:12.5px;color:#c3cde0;padding-left:14px;position:relative}
+.reasons li::before{content:'';position:absolute;left:0;top:7px;width:6px;height:6px;border-radius:50%;background:var(--dim)}
+.reasons li.bad::before{background:var(--bad)}.reasons li.warn::before{background:var(--warn)}.reasons li.good::before{background:var(--good)}.reasons li.neu::before{background:var(--blue)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.stat{padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.02)}
+.stat-l{font-size:11.5px;color:var(--dim)}
+.stat-v{font-size:17px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums}
+.chart-box{margin-top:14px;padding:14px 16px 8px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.015)}
+.chart-h{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-bottom:6px}
+.legend{display:flex;gap:14px;font-size:11.5px;color:var(--dim)}
+.legend span::before{content:'';display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:-1px;background:var(--c)}
+canvas.chart{display:block;width:100%;height:240px}
+.d-cols{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:22px}
+.sec-t{font-size:13px;font-weight:700;color:#b9c4da;margin-bottom:10px}
+.hbar{display:grid;grid-template-columns:minmax(0,1fr) 120px 44px;align-items:center;gap:10px;font-size:12.5px;margin-bottom:7px}
+.hbar .hl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#c3cde0}
+.hbar .ht{height:6px;border-radius:99px;background:rgba(255,255,255,.06);overflow:hidden}
+.hbar .ht i{display:block;height:100%;background:var(--blue)}
+.hbar .hn{text-align:right;color:var(--dim);font-variant-numeric:tabular-nums}
+.kws{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.kws .chip b{font-weight:800;margin-left:5px;opacity:.8}
+.msgs{list-style:none;display:flex;flex-direction:column;gap:10px;margin-top:22px}
+.msg{padding:14px 16px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.02)}
+.msg-meta{display:flex;gap:10px;flex-wrap:wrap;font-size:11.5px;color:var(--dim)}
+.msg-meta span+span::before{content:'·';margin-right:10px}
+.msg-text{font-size:13.5px;margin:6px 0 8px;white-space:pre-wrap;word-break:break-word;color:#dfe5f1}
+.msg-tags{display:flex;gap:5px;flex-wrap:wrap}
+footer{position:relative;z-index:1;text-align:center;font-size:12px;color:var(--dim);padding:0 20px 40px}
+.toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);opacity:0;pointer-events:none;z-index:50;
+  background:#16233f;border:1px solid var(--line2);padding:12px 18px;border-radius:12px;font-size:13px;box-shadow:0 12px 40px rgba(0,0,0,.45);transition:opacity .25s,transform .25s;max-width:90vw}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media (max-width:1100px){.kpis{grid-template-columns:repeat(3,1fr)}.d-grid{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:900px){.setup,.duo,.d-cols{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}.row3{grid-template-columns:1fr}.tools input,.tools select{width:100%}}
+</style>
+</head>
+<body>
+<div class="bg-glow"></div>
+
+<header class="top">
+  <div class="brand">
+    <div class="logo">◆</div>
+    <div>
+      <div class="brand-name">CHAIN PULSE</div>
+      <div class="brand-sub">텔레그램 코인 여론 분석 · 스캠 조기 경보</div>
+    </div>
+  </div>
+  <div class="privacy"><span class="dot"></span>100% 로컬 분석 · 외부 전송 없음</div>
+</header>
+
+<main class="wrap">
+  <section class="notice">
+    <span>⚠</span>
+    <div>분석 결과는 채팅방 여론에서 뽑은 <b>신호</b>이지 사실 판정이 아닙니다. 투자 판단의 참고용으로만 쓰고, 결과를 공개 게시할 때는 특정 프로젝트를 "사기"로 단정하지 않도록 주의하세요.</div>
+  </section>
+
+  <section class="setup">
+    <div class="card">
+      <div class="card-h"><h2>1. 텔레그램 대화 불러오기</h2><span class="hint">JSON 내보내기 · 여러 방 동시 분석</span></div>
+      <label class="drop" id="drop" tabindex="0">
+        <input type="file" id="fileInput" accept=".json,application/json" multiple hidden>
+        <div class="drop-ic">⇪</div>
+        <div class="drop-t">파일을 끌어다 놓거나 클릭해서 선택</div>
+        <div class="drop-s">result.json · 방마다 하나씩, 최대 50개</div>
+      </label>
+      <ul class="files" id="fileList"></ul>
+      <details class="guide">
+        <summary>텔레그램에서 JSON 내보내는 방법</summary>
+        <ol>
+          <li>PC용 <b>Telegram Desktop</b> 실행 (모바일 앱은 내보내기 미지원)</li>
+          <li>분석할 방 입장 → 우측 상단 ⋮ → <b>채팅 기록 내보내기</b></li>
+          <li>사진·영상 체크 해제, 형식을 <b>JSON</b>으로 선택</li>
+          <li>생성된 <code>result.json</code>을 여기에 추가 (방마다 반복)</li>
+        </ol>
+      </details>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><h2>2. 분석 설정</h2><span class="hint">사전은 브라우저에 자동 저장</span></div>
+      <label class="lbl" for="dict">프로젝트 사전 <span>한 줄에 하나 · 이름: 별칭, 별칭</span></label>
+      <textarea id="dict" spellcheck="false"></textarea>
+      <div class="row3">
+        <div><label class="lbl" for="dFrom">시작일</label><input type="date" id="dFrom"></div>
+        <div><label class="lbl" for="dTo">종료일</label><input type="date" id="dTo"></div>
+        <div><label class="lbl" for="minM">자동탐지 최소 언급</label><input type="number" id="minM" min="1" max="1000" value="5"></div>
+      </div>
+      <label class="chk"><input type="checkbox" id="autoTags" checked><span>$티커(캐시태그) 자동 탐지 — 사전에 없는 프로젝트도 찾아냄</span></label>
+      <details class="guide">
+        <summary>신호 키워드 추가 (선택)</summary>
+        <div class="kw">
+          <input type="text" id="kNeg" placeholder="부정 키워드 · 쉼표 구분 (예: 런, 탈주)" maxlength="1000">
+          <input type="text" id="kPos" placeholder="긍정 키워드 · 쉼표 구분 (예: 숏스퀴즈, 메인넷 성공)" maxlength="1000">
+          <input type="text" id="kFlag" placeholder="사기·피싱 패턴 · 쉼표 구분 (예: 무료 코인 지급)" maxlength="1000">
+        </div>
+      </details>
+      <div class="actions">
+        <button class="btn primary" id="runBtn" type="button">분석 시작</button>
+        <button class="btn" id="sampleBtn" type="button">샘플 데이터로 체험</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card progress hidden" id="progress">
+    <div class="p-row"><span id="pLabel">준비 중…</span><span><b id="pPct">0%</b>
+      <button class="btn sm" id="cancelBtn" type="button" style="margin-left:12px">취소</button></span></div>
+    <div class="p-track"><div class="p-bar" id="pBar"></div></div>
+  </section>
+
+  <section id="results" class="hidden" style="display:flex;flex-direction:column;gap:22px">
+    <div class="kpis" id="kpis"></div>
+    <div class="warns" id="warns"></div>
+    <div class="duo">
+      <div class="card">
+        <div class="card-h"><h2><span class="pip bad"></span>위험 경보</h2><span class="hint">부정 여론 · 사기 패턴 · 도배 종합</span></div>
+        <ol class="rank" id="rankRisk"></ol>
+      </div>
+      <div class="card">
+        <div class="card-h"><h2><span class="pip good"></span>흥한 프로젝트</h2><span class="hint">긍정 우세 × 언급량</span></div>
+        <ol class="rank" id="rankGood"></ol>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-h">
+        <h2>전체 프로젝트</h2>
+        <div class="tools">
+          <input type="search" id="q" placeholder="프로젝트 검색" maxlength="60">
+          <select id="vf">
+            <option value="">모든 판정</option>
+            <option>위험 경보</option><option>부정 우세</option><option>흥 (긍정 우세)</option><option>혼조</option><option>데이터 부족</option>
+          </select>
+          <button class="btn sm" id="csvBtn" type="button">CSV 내보내기</button>
+        </div>
+      </div>
+      <div class="table-wrap"><table><thead><tr id="thead"></tr></thead><tbody id="tbody"></tbody></table></div>
+    </div>
+    <div class="card" id="detail"></div>
+  </section>
+</main>
+
+<footer>CHAIN PULSE · 모든 분석은 이 브라우저 안에서만 실행되며 어떤 데이터도 외부로 전송되지 않습니다.</footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ===== 분석 엔진: Web Worker와 메인 스레드 폴백에서 공용으로 사용 (외부 변수 참조 금지) ===== */
+async function runAnalysis(payload, report) {
+  const NEG = ['스캠','사기','러그','러그풀','먹튀','폭락','망했','망함','망한','쳐망','개망','나락','손절','상폐','상장폐지','디페깅','디페그','해킹','털렸','출금 정지','출금정지','출금 막','출금막','잠수','물렸','반토막','휴지조각',
+    'scam','rug','rugged','rugpull','rug pull','dump','dumped','dumping','exploit','exploited','hacked','delist','delisted','depeg','ponzi','exit scam','rekt','honeypot'];
+  const POS = ['떡상','급등','폭등','대박','신고가','흥했','흥함','호재','신규 상장','상장 확정','상장했','불장','익절','파트너십',
+    'moon','mooning','pump','pumping','ath','bullish','partnership','listing','listed','100x','10x','gem'];
+  const FLAG = ['원금 보장','원금보장','수익 보장','수익보장','확정 수익','무조건 수익','시드 문구','시드문구','니모닉','개인키','프라이빗 키','지갑 인증',
+    '클레임 링크','에어드랍 클레임','선착순','dm 주세요','디엠 주세요','리딩방','vip방','private key','seed phrase','recovery phrase','dm me','double your','send eth'];
+
+  const strList = a => Array.isArray(a) ? a.filter(s => typeof s === 'string' && s.length <= 40).slice(0, 50) : [];
+  const norm = s => s.normalize('NFKC').toLowerCase().replace(/\s+/g, ' ').trim();
+  const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const buildRe = list => {
+    const terms = [...new Set(list.map(t => norm(String(t))).filter(t => t && t.length <= 60))].sort((a, b) => b.length - a.length);
+    if (!terms.length) return null;
+    return new RegExp(terms.map(t => /^[a-z0-9$ ._\-]+$/.test(t) ? '(?<![a-z0-9])' + esc(t) + '(?![a-z0-9])' : esc(t)).join('|'), 'g');
+  };
+  const flat = t => {
+    if (typeof t === 'string') return t;
+    if (!Array.isArray(t)) return '';
+    let s = '';
+    for (const x of t) { if (typeof x === 'string') s += x; else if (x && typeof x.text === 'string') s += x.text; }
+    return s;
+  };
+  const collect = (re, s) => { if (!re) return null; let set = null; for (const m of s.matchAll(re)) (set || (set = new Set())).add(m[0]); return set; };
+  const inc = (map, k) => map.set(k, (map.get(k) || 0) + 1);
+  const fnv = s => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return h >>> 0; };
+  const topN = (map, n) => [...map].sort((a, b) => b[1] - a[1]).slice(0, n);
+  const tick = () => new Promise(r => setTimeout(r, 0));
+
+  const SAMPLE_DICT = [
+    { name: 'NovaChain', aliases: ['novachain', '노바체인', '$nova'] },
+    { name: 'ZephyrSwap', aliases: ['zephyrswap', '제퍼스왑', '$zphr'] },
+    { name: 'MoonPaw', aliases: ['moonpaw', '문포', '$paw'] },
+    { name: 'Orbit Finance', aliases: ['orbit finance', '오르빗', '$orbt'] },
+    { name: 'KiteDAO', aliases: ['kitedao', '카이트다오', '$kite'] }
+  ];
+  function* makeSample() {
+    let seed = 20261204 >>> 0;
+    const rnd = () => { seed = (seed + 0x6D2B79F5) >>> 0; let t = seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    const pick = a => a[Math.floor(rnd() * a.length)];
+    const DAYS = 120, end = Math.floor(Date.now() / 1000), start = end - DAYS * 86400;
+    const P = [
+      { n: ['NovaChain', '노바체인', '$NOVA'], w: 1.2, f: () => [0.34, 0.06, 0] },
+      { n: ['ZephyrSwap', '제퍼스왑', '$ZPHR'], w: 1.3, f: x => [0.08 * (1 - x), 0.08 + 0.5 * x, 0.32] },
+      { n: ['MoonPaw', '문포', '$PAW'], w: 1.1, f: x => x < 0.45 ? [0.42, 0.04, 0] : [0.05, 0.58, 0] },
+      { n: ['Orbit Finance', '오르빗', '$ORBT'], w: 0.7, f: () => [0.12, 0.1, 0] },
+      { n: ['KiteDAO', '카이트다오', '$KITE'], w: 0.6, f: x => [0.1 + 0.45 * x, 0.04, 0] }
+    ];
+    const wsum = P.reduce((s, p) => s + p.w, 0);
+    const POS_T = ['{n} 떡상 가즈아', '{n} 신규 상장 소식 떴네요 호재', '{n} 익절 완료했습니다', '{n} 파트너십 발표 나왔네요 bullish', '{n} 신고가 찍었어요', '{n} 이번 불장 주도주 될 듯'];
+    const NEG_T = ['{n} 출금 정지 걸렸다는데 사실인가요?', '{n} 러그풀 같아요 개발자 잠수 탔습니다', '{n} 폭락해서 손절했어요', '{n} 완전 망했네요 반토막', '{n} rug pull 확정인 듯', '{n} 물렸습니다 휴지조각 되는 중'];
+    const NEU_T = ['{n} 요즘 분위기 어때요?', '{n} 차트 보는 중', '{n} 로드맵 업데이트 있나요', '{n} 거래량 좀 보세요', '{n} 커뮤니티 AMA 언제죠?'];
+    const SPAM_T = ['🚀 {n} 에어드랍 클레임 선착순 오픈! 지갑 인증 후 바로 수령 · 원금 보장 이벤트', '{n} 리딩방 VIP방 무료 입장 DM 주세요 수익 보장'];
+    const CHAT_T = ['좋은 아침입니다', '비트코인 오늘 좀 무겁네요', '이더리움 가스비 미쳤네', '솔라나 생태계 요즘 핫하네요', '다들 점심 뭐 드세요', '시장 전체가 조용하네요'];
+    const chats = [['코인 알파 시그널', 'public_supergroup'], ['DeFi 리서치 라운지', 'private_supergroup'], ['에어드랍 헌터즈', 'public_supergroup']];
+    for (let c = 0; c < chats.length; c++) {
+      const msgs = [];
+      for (let k = 0; k < 1800; k++) {
+        const ts = start + Math.floor(rnd() * DAYS * 86400);
+        const x = (ts - start) / (DAYS * 86400);
+        let text, from = 'user' + Math.floor(rnd() * 60);
+        if (rnd() < 0.22) text = pick(CHAT_T);
+        else {
+          let r = rnd() * wsum, p = P[0];
+          for (const q of P) { r -= q.w; if (r <= 0) { p = q; break; } }
+          const [pp, pn, pf] = p.f(x), v = rnd();
+          if (v < pf) { text = SPAM_T[k % 2].replace('{n}', p.n[0]); from = 'promo_' + (k % 3); }
+          else if (v < pf + pn) text = pick(NEG_T).replace('{n}', pick(p.n));
+          else if (v < pf + pn + pp) text = pick(POS_T).replace('{n}', pick(p.n));
+          else text = pick(NEU_T).replace('{n}', pick(p.n));
+        }
+        msgs.push({ id: k + 1, type: 'message', date_unixtime: String(ts), from, from_id: from,
+          text: c === 1 && rnd() < 0.3 ? [text, { type: 'plain', text: ' 🙏' }] : text });
+      }
+      msgs.sort((a, b) => a.date_unixtime - b.date_unixtime);
+      yield { name: chats[c][0], type: chats[c][1], messages: msgs, fi: c, nf: chats.length };
+    }
+  }
+
+  report({ type: 'progress', pct: 0, label: '분석 준비 중…' });
+  const warnings = [];
+  const minM = Math.max(1, Math.min(1000, (payload.minMentions | 0) || 5));
+  const from = Number(payload.from) || 0;
+  const to = Number(payload.to) || Infinity;
+  const autoTags = !!payload.autoTags;
+  const negRe = buildRe(NEG.concat(strList(payload.extraNeg)));
+  const posRe = buildRe(POS.concat(strList(payload.extraPos)));
+  const flagRe = buildRe(FLAG.concat(strList(payload.extraFlag)));
+  const tagRe = /(?<![a-z0-9$])\$([a-z][a-z0-9]{1,9})(?![a-z0-9])/g;
+
+  const mkProj = (name, auto) => ({ name, auto, m: 0, pos: 0, neg: 0, flag: 0, chans: new Map(), authors: new Map(), authorMsgs: 0,
+    hashes: new Map(), days: new Map(), kwNeg: new Map(), kwPos: new Map(), kwFlag: new Map(), samples: [], first: Infinity, last: -Infinity });
+  const projects = [], aliasMap = new Map(), autoIdx = new Map();
+  let dict = Array.isArray(payload.projects) ? payload.projects.slice(0, 500) : [];
+  if (payload.sample) dict = dict.concat(SAMPLE_DICT);
+  for (const p of dict) {
+    if (!p || typeof p.name !== 'string' || !Array.isArray(p.aliases)) continue;
+    const idx = projects.length;
+    projects.push(mkProj(p.name.slice(0, 60), false));
+    for (const a of p.aliases) { const t = norm(String(a)); if (t && t.length <= 60) aliasMap.set(t, idx); }
+  }
+  const aliasRe = buildRe([...aliasMap.keys()]);
+
+  async function* sources() {
+    if (payload.sample) { yield* makeSample(); return; }
+    const files = Array.isArray(payload.files) ? payload.files : [];
+    for (let i = 0; i < files.length; i++) {
+      const f = files[i];
+      report({ type: 'progress', pct: i / files.length * 100, label: '파일 읽는 중: ' + f.name });
+      let data = null;
+      try { data = JSON.parse(await f.text()); } catch (e) { warnings.push(f.name + ': JSON 형식이 아니어서 건너뛰었습니다.'); continue; }
+      if (data && Array.isArray(data.messages)) yield { name: data.name || f.name, type: data.type || '', messages: data.messages, fi: i, nf: files.length };
+      else if (data && data.chats && Array.isArray(data.chats.list)) {
+        for (const c of data.chats.list) if (c && Array.isArray(c.messages)) yield { name: c.name || '(이름 없음)', type: c.type || '', messages: c.messages, fi: i, nf: files.length };
+      } else warnings.push(f.name + ': 텔레그램 내보내기 형식이 아니어서 건너뛰었습니다.');
+      data = null;
+    }
+  }
+
+  const dup = new Map(), chanStats = new Map();
+  let scanned = 0, matched = 0, minTs = Infinity, maxTs = -Infinity, counter = 0;
+
+  for await (const chat of sources()) {
+    const cname = String(chat.name).slice(0, 100);
+    const isChannel = /channel/i.test(String(chat.type));
+    let cs = chanStats.get(cname);
+    if (!cs) { cs = { name: cname, kind: isChannel ? '채널' : '그룹', msgs: 0, hits: 0 }; chanStats.set(cname, cs); }
+    const msgs = chat.messages, n = msgs.length;
+    for (let j = 0; j < n; j++) {
+      if (++counter % 20000 === 0) {
+        report({ type: 'progress', pct: (chat.fi + j / n) / chat.nf * 100, label: cname + ' 분석 중… (' + counter.toLocaleString('ko-KR') + '건)' });
+        await tick();
+      }
+      const mg = msgs[j];
+      if (!mg || mg.type !== 'message') continue;
+      const ts = mg.date_unixtime ? Number(mg.date_unixtime) : Date.parse(mg.date) / 1000;
+      if (!Number.isFinite(ts) || ts < from || ts > to) continue;
+      const raw = flat(mg.text);
+      if (!raw) continue;
+      scanned++; cs.msgs++;
+      if (ts < minTs) minTs = ts;
+      if (ts > maxTs) maxTs = ts;
+      const text = norm(raw);
+
+      const hits = new Set();
+      if (aliasRe) for (const mm of text.matchAll(aliasRe)) { const i = aliasMap.get(mm[0]); if (i !== undefined) hits.add(i); }
+      if (autoTags) for (const mm of text.matchAll(tagRe)) {
+        const tag = '$' + mm[1];
+        const known = aliasMap.get(tag);
+        if (known !== undefined) { hits.add(known); continue; }
+        let i = autoIdx.get(tag);
+        if (i === undefined) { i = projects.length; projects.push(mkProj(tag.toUpperCase(), true)); autoIdx.set(tag, i); }
+        hits.add(i);
+      }
+      if (!hits.size) continue;
+      matched++; cs.hits++;
+
+      const neg = collect(negRe, text), pos = collect(posRe, text), flg = collect(flagRe, text);
+      const key = text.replace(/https?:\/\/\S+/g, '').replace(/[0-9]/g, '').replace(/\s+/g, ' ').trim();
+      let h = null;
+      if (key.length >= 15) { h = fnv(key); inc(dup, h); }
+      const day = Math.floor(ts / 86400);
+      const author = isChannel ? null : String(mg.from_id || mg.from || '');
+      const pr = flg ? 3 : neg ? 2 : pos ? 1 : 0;
+      let sample = null;
+      if (pr) {
+        const tags = [];
+        if (flg) for (const k of flg) tags.push([k, 'f']);
+        if (neg) for (const k of neg) tags.push([k, 'n']);
+        if (pos) for (const k of pos) tags.push([k, 'p']);
+        sample = { ts, pr, chan: cname, author: isChannel ? cname : String(mg.from || '익명').slice(0, 40), text: raw.slice(0, 300), tags: tags.slice(0, 5) };
+      }
+      for (const i of hits) {
+        const p = projects[i];
+        p.m++;
+        if (pos) { p.pos++; for (const k of pos) inc(p.kwPos, k); }
+        if (neg) { p.neg++; for (const k of neg) inc(p.kwNeg, k); }
+        if (flg) { p.flag++; for (const k of flg) inc(p.kwFlag, k); }
+        inc(p.chans, cname);
+        if (author) { inc(p.authors, author); p.authorMsgs++; }
+        if (h !== null) inc(p.hashes, h);
+        let d = p.days.get(day);
+        if (!d) { d = [0, 0, 0]; p.days.set(day, d); }
+        d[0]++; if (pos) d[1]++; if (neg) d[2]++;
+        if (ts < p.first) p.first = ts;
+        if (ts > p.last) p.last = ts;
+        if (sample) {
+          const a = p.samples;
+          if (a.length < 8) a.push(sample);
+          else {
+            let mi = 0;
+            for (let k = 1; k < a.length; k++) if (a[k].pr < a[mi].pr || (a[k].pr === a[mi].pr && a[k].ts < a[mi].ts)) mi = k;
+            if (sample.pr > a[mi].pr || (sample.pr === a[mi].pr && sample.ts > a[mi].ts)) a[mi] = sample;
+          }
+        }
+      }
+    }
+  }
+
+  report({ type: 'progress', pct: 99, label: '결과 정리 중…' });
+  const chats = [...chanStats.values()].sort((a, b) => b.hits - a.hits);
+  if (!Number.isFinite(minTs)) return { empty: true, warnings, meta: { scanned: 0, matched: 0, chats }, projects: [] };
+
+  const minDay = Math.floor(minTs / 86400), maxDay = Math.floor(maxTs / 86400), span = maxDay - minDay + 1;
+  const bucket = span <= 180 ? 1 : span <= 1260 ? 7 : 30;
+  const nb = Math.ceil(span / bucket);
+  const out = [];
+  for (const p of projects) {
+    if (p.m === 0 || (p.auto && p.m < minM)) continue;
+    let dupMsgs = 0;
+    for (const [hh, c] of p.hashes) if ((dup.get(hh) || 0) >= 3) dupMsgs += c;
+    const dupShare = dupMsgs / p.m;
+    let top = 0;
+    for (const c of p.authors.values()) if (c > top) top = c;
+    const authorShare = p.authorMsgs ? top / p.authorMsgs : 0;
+    const sm = new Array(nb).fill(0), sp = new Array(nb).fill(0), sn = new Array(nb).fill(0);
+    let recent = 0, prior = 0;
+    for (const [d, v] of p.days) {
+      const b = Math.min(nb - 1, Math.floor((d - minDay) / bucket));
+      sm[b] += v[0]; sp[b] += v[1]; sn[b] += v[2];
+      const age = maxDay - d;
+      if (age < 14) recent += v[0]; else if (age < 28) prior += v[0];
+    }
+    const sentiment = (p.pos - p.neg) / (p.pos + p.neg + 2);
+    const r1 = p.neg / (p.pos + p.neg + 2);
+    const r2 = Math.min(1, p.flag / p.m * 4);
+    const r3 = dupShare;
+    const r4 = (p.authorMsgs >= 10 && p.authors.size > 1) ? Math.max(0, (authorShare - 0.3) / 0.7) : 0;
+    const risk = Math.round(100 * Math.min(1, 0.55 * r1 + 0.2 * r2 + 0.15 * r3 + 0.1 * r4));
+    let verdict;
+    if (p.m < 5) verdict = '데이터 부족';
+    else if (risk >= 55) verdict = '위험 경보';
+    else if (sentiment <= -0.15) verdict = '부정 우세';
+    else if (sentiment >= 0.15 && p.pos >= 3) verdict = '흥 (긍정 우세)';
+    else verdict = '혼조';
+    out.push({ name: p.name, auto: p.auto, m: p.m, pos: p.pos, neg: p.neg, flag: p.flag,
+      chans: topN(p.chans, 6), nChans: p.chans.size, dupShare, authorShare, distinctAuthors: p.authors.size,
+      r1, r4, risk, sentiment, verdict, recent, prior, first: p.first, last: p.last,
+      kwNeg: topN(p.kwNeg, 8), kwPos: topN(p.kwPos, 8), kwFlag: topN(p.kwFlag, 8),
+      samples: p.samples.sort((a, b) => b.ts - a.ts), sm, sp, sn });
+  }
+  out.sort((a, b) => b.m - a.m);
+  let autoCount = 0;
+  const final = out.filter(p => !p.auto || ++autoCount <= 300);
+  return { meta: { scanned, matched, chats, minTs, maxTs, minDay, maxDay, span, bucket }, projects: final, warnings };
+}
+</script>
+
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  function el(tag, props, ...kids) {
+    const n = document.createElement(tag);
+    if (props) for (const k in props) {
+      const v = props[k];
+      if (v == null || v === false) continue;
+      if (k === 'class') n.className = v;
+      else if (k === 'text') n.textContent = v;
+      else if (k === 'style') n.style.cssText = v;
+      else if (k.startsWith('on') && typeof v === 'function') n.addEventListener(k.slice(2), v);
+      else n.setAttribute(k, String(v));
+    }
+    for (const c of kids) if (c != null && c !== false) n.append(c instanceof Node ? c : String(c));
+    return n;
+  }
+  const fmt = n => Number(n).toLocaleString('ko-KR');
+  const pctS = x => Math.round(x * 100) + '%';
+  const normS = s => String(s).normalize('NFKC').toLowerCase().trim();
+  const dayStr = (d, y) => { const t = new Date(d * 86400000); return (y ? t.getUTCFullYear() + '.' : '') + String(t.getUTCMonth() + 1).padStart(2, '0') + '.' + String(t.getUTCDate()).padStart(2, '0'); };
+  const tsStr = ts => new Date(ts * 1000).toLocaleString('ko-KR', { year: '2-digit', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+  const riskCls = r => r >= 55 ? 'bad' : r >= 30 ? 'warn' : 'good';
+  const VCLS = { '위험 경보': 'bad', '부정 우세': 'warn', '흥 (긍정 우세)': 'good', '혼조': 'neu', '데이터 부족': 'mute' };
+  const VSEV = { '위험 경보': 4, '부정 우세': 3, '혼조': 2, '흥 (긍정 우세)': 1, '데이터 부족': 0 };
+  const KWC = { f: 'bad', n: 'warn', p: 'good' };
+  const MAX_FILE = 1024 ** 3, MAX_FILES = 50, LS_KEY = 'chainpulse.dict.v1';
+  const DEFAULT_DICT = '# 형식 →  프로젝트명: 별칭1, 별칭2, ...   (대소문자 무시, # 은 주석)\nBitcoin: btc, $btc, 비트코인\nEthereum: eth, $eth, 이더리움\nSolana: sol, $sol, 솔라나\nAbstract: abstract, 앱스트랙트, 앱스트렉트, 압스트랙트';
+  const COLS = [['name', '프로젝트'], ['verdict', '판정'], ['risk', '위험도'], ['m', '언급'], ['nChans', '방'], ['pos', '긍정'], ['neg', '부정'], ['flag', '사기패턴'], ['dupShare', '도배'], ['trend', '2주 추세']];
+  const CP = { l: 44, r: 12, t: 14, b: 26 };
+
+  const E = {};
+  ['drop','fileInput','fileList','dict','dFrom','dTo','minM','autoTags','kNeg','kPos','kFlag','runBtn','sampleBtn','progress','pBar','pLabel','pPct','cancelBtn',
+   'results','kpis','warns','rankRisk','rankGood','q','vf','csvBtn','thead','tbody','detail','toast'].forEach(id => E[id] = $(id));
+
+  const state = { files: [], result: null, worker: null, cleanup: null, running: false, selected: -1, sortKey: 'risk', sortDir: -1 };
+  let WORKER_SRC = null, toastT = 0, saveT = 0, qT = 0;
+
+  /* ---------- 공통 ---------- */
+  function toast(msg) {
+    E.toast.textContent = msg;
+    E.toast.classList.add('show');
+    clearTimeout(toastT);
+    toastT = setTimeout(() => E.toast.classList.remove('show'), 3400);
+  }
+  try { E.dict.value = localStorage.getItem(LS_KEY) || DEFAULT_DICT; } catch (e) { E.dict.value = DEFAULT_DICT; }
+  E.dict.addEventListener('input', () => {
+    clearTimeout(saveT);
+    saveT = setTimeout(() => { try { localStorage.setItem(LS_KEY, E.dict.value.slice(0, 50000)); } catch (e) {} }, 400);
+  });
+
+  /* ---------- 파일 ---------- */
+  const fsize = b => b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
+  function addFiles(list) {
+    let skipped = 0;
+    for (const f of list) {
+      if (state.files.length >= MAX_FILES) { toast('파일은 최대 ' + MAX_FILES + '개까지 추가할 수 있어요.'); break; }
+      if (!/\.json$/i.test(f.name) || f.size === 0 || f.size > MAX_FILE) { skipped++; continue; }
+      const key = f.name + '|' + f.size + '|' + f.lastModified;
+      if (state.files.some(w => w.key === key)) continue;
+      state.files.push({ key, file: f });
+    }
+    if (skipped) toast(skipped + '개 파일은 JSON이 아니거나 크기 제한(1GB)을 넘어 제외했어요.');
+    renderFiles();
+  }
+  function renderFiles() {
+    const frag = document.createDocumentFragment();
+    state.files.forEach((w, i) => frag.append(el('li', { class: 'file' },
+      el('span', { class: 'f-ic', text: '{ }' }),
+      el('span', { class: 'f-name', text: w.file.name, title: w.file.name }),
+      el('span', { class: 'f-size', text: fsize(w.file.size) }),
+      el('button', { class: 'f-x', type: 'button', 'data-i': i, 'aria-label': w.file.name + ' 제거', text: '×' }))));
+    E.fileList.replaceChildren(frag);
+  }
+  E.fileList.addEventListener('click', e => {
+    const b = e.target.closest('.f-x');
+    if (!b || state.running) return;
+    const i = Number(b.dataset.i);
+    if (Number.isInteger(i) && i >= 0 && i < state.files.length) { state.files.splice(i, 1); renderFiles(); }
+  });
+  E.fileInput.addEventListener('change', () => { addFiles(E.fileInput.files); E.fileInput.value = ''; });
+  ['dragenter', 'dragover'].forEach(t => E.drop.addEventListener(t, e => { e.preventDefault(); E.drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach(t => E.drop.addEventListener(t, e => { e.preventDefault(); E.drop.classList.remove('over'); }));
+  E.drop.addEventListener('drop', e => { if (e.dataTransfer && e.dataTransfer.files) addFiles(e.dataTransfer.files); });
+  E.drop.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); E.fileInput.click(); } });
+  window.addEventListener('dragover', e => e.preventDefault());
+  window.addEventListener('drop', e => e.preventDefault());
+
+  /* ---------- 설정 → 페이로드 ---------- */
+  function parseDict(text) {
+    const out = [];
+    for (const line of String(text).split(/\r?\n/)) {
+      const s = line.trim();
+      if (!s || s.startsWith('#')) continue;
+      const k = s.indexOf(':');
+      const name = (k < 0 ? s : s.slice(0, k)).trim().slice(0, 60);
+      if (!name) continue;
+      const aliases = k < 0 ? [] : s.slice(k + 1).split(',').map(a => a.trim()).filter(Boolean);
+      aliases.push(name);
+      out.push({ name, aliases: [...new Set(aliases)].slice(0, 30).map(a => a.slice(0, 60)) });
+      if (out.length >= 500) break;
+    }
+    return out;
+  }
+  const splitKw = v => String(v).split(',').map(s => s.trim()).filter(s => s && s.length <= 40).slice(0, 50);
+  function buildPayload(sample, files) {
+    const from = E.dFrom.value ? new Date(E.dFrom.value + 'T00:00:00').getTime() / 1000 : 0;
+    const to = E.dTo.value ? new Date(E.dTo.value + 'T23:59:59').getTime() / 1000 : 0;
+    if (from && to && from > to) { toast('시작일이 종료일보다 늦어요.'); return null; }
+    let minM = parseInt(E.minM.value, 10);
+    if (!Number.isFinite(minM) || minM < 1) minM = 5;
+    minM = Math.min(1000, minM); E.minM.value = minM;
+    return { files, sample, projects: parseDict(E.dict.value), from, to, autoTags: E.autoTags.checked, minMentions: minM,
+      extraNeg: splitKw(E.kNeg.value), extraPos: splitKw(E.kPos.value), extraFlag: splitKw(E.kFlag.value) };
+  }
+
+  /* ---------- 실행 ---------- */
+  function setRunning(on, inline) {
+    state.running = on;
+    E.runBtn.disabled = on; E.sampleBtn.disabled = on;
+    E.progress.classList.toggle('hidden', !on);
+    E.cancelBtn.classList.toggle('hidden', !!inline);
+    if (on) setProgress(0, '준비 중…');
+  }
+  function setProgress(pct, label) {
+    const p = Math.max(0, Math.min(100, Number(pct) || 0));
+    E.pBar.style.width = p.toFixed(1) + '%';
+    E.pPct.textContent = Math.round(p) + '%';
+    if (label) E.pLabel.textContent = String(label).slice(0, 140);
+  }
+  function getWorkerSrc() {
+    if (!WORKER_SRC) WORKER_SRC = 'const runAnalysis = ' + runAnalysis.toString() + ';\n' +
+      'self.onmessage = async (e) => { try { const r = await runAnalysis(e.data, p => self.postMessage(p)); self.postMessage({ type: "done", result: r }); }' +
+      ' catch (err) { self.postMessage({ type: "error", message: String((err && err.message) || err) }); } };';
+    return WORKER_SRC;
+  }
+  function start(sample) {
+    if (state.running) return;
+    const files = sample ? [] : state.files.map(w => w.file);
+    if (!sample && !files.length) { toast('먼저 텔레그램 JSON 파일을 추가해 주세요.'); return; }
+    const payload = buildPayload(sample, files);
+    if (!payload) return;
+    let worker = null, url = null;
+    try { url = URL.createObjectURL(new Blob([getWorkerSrc()], { type: 'text/javascript' })); worker = new Worker(url); }
+    catch (e) { if (url) URL.revokeObjectURL(url); url = null; worker = null; }
+    if (!worker) { runInline(payload); return; }
+    setRunning(true, false);
+    let loaded = false;
+    const cleanup = () => {
+      worker.onmessage = null; worker.onerror = null; worker.terminate();
+      if (url) { URL.revokeObjectURL(url); url = null; }
+      if (state.worker === worker) { state.worker = null; state.cleanup = null; }
+    };
+    state.worker = worker; state.cleanup = cleanup;
+    worker.onmessage = e => {
+      if (!loaded) { loaded = true; if (url) { URL.revokeObjectURL(url); url = null; } }
+      const d = e.data;
+      if (!d) return;
+      if (d.type === 'progress') setProgress(d.pct, d.label);
+      else if (d.type === 'done') { cleanup(); finish(d.result); }
+      else if (d.type === 'error') { cleanup(); fail(d.message); }
+    };
+    worker.onerror = ev => {
+      ev.preventDefault();
+      cleanup();
+      if (!loaded) runInline(payload); else fail(ev.message || '분석 중 오류가 발생했어요.');
+    };
+    worker.postMessage(payload);
+  }
+  async function runInline(payload) {
+    setRunning(true, true);
+    try { finish(await runAnalysis(payload, d => { if (d && d.type === 'progress') setProgress(d.pct, d.label); })); }
+    catch (e) { fail((e && e.message) || String(e)); }
+  }
+  function cancel() {
+    if (state.cleanup) { state.cleanup(); setRunning(false); toast('분석을 취소했어요.'); }
+  }
+  function fail(msg) { setRunning(false); toast('분석 실패: ' + String(msg).slice(0, 200)); }
+  function finish(res) {
+    setRunning(false);
+    if (!res || !Array.isArray(res.projects)) { fail('결과를 만들지 못했어요.'); return; }
+    res.projects.forEach((p, i) => {
+      p._i = i;
+      p._n = normS(p.name);
+      p.trend = p.prior > 0 ? (p.recent - p.prior) / p.prior : (p.recent > 0 ? Infinity : 0);
+    });
+    state.result = res; state.selected = -1;
+    renderAll();
+  }
+  E.runBtn.addEventListener('click', () => start(false));
+  E.sampleBtn.addEventListener('click', () => start(true));
+  E.cancelBtn.addEventListener('click', cancel);
+  window.addEventListener('pagehide', () => { if (state.cleanup) state.cleanup(); });
+
+  /* ---------- 결과 렌더링 ---------- */
+  function renderAll() {
+    const res = state.result, m = res.meta, ps = res.projects;
+    E.results.classList.remove('hidden');
+    const nBad = ps.filter(p => p.verdict === '위험 경보').length;
+    const nGroup = (m.chats || []).filter(c => c.kind === '그룹').length;
+    const kpi = (l, v, s, cls, small) => el('div', { class: 'card kpi' }, el('div', { class: 'kpi-l', text: l }),
+      el('div', { class: 'kpi-v' + (small ? ' sm' : '') + (cls ? ' ' + cls : ''), text: v }), el('div', { class: 'kpi-s', text: s }));
+    E.kpis.replaceChildren(
+      kpi('분석 메시지', fmt(m.scanned || 0), '프로젝트 언급 ' + fmt(m.matched || 0) + '건'),
+      kpi('채팅방', fmt((m.chats || []).length), '그룹 ' + nGroup + ' · 채널 ' + ((m.chats || []).length - nGroup)),
+      kpi('탐지 프로젝트', fmt(ps.length), '자동 탐지 ' + ps.filter(p => p.auto).length + '개'),
+      kpi('위험 경보', fmt(nBad), '위험도 55 이상', nBad ? 'bad' : ''),
+      kpi('데이터 기간', m.span ? dayStr(m.minDay, true) + ' – ' + dayStr(m.maxDay, true) : '—', m.span ? m.span + '일' : '기간 내 메시지 없음', '', true));
+    const w = (res.warnings || []).slice(0, 10).map(t => el('div', { text: '⚠ ' + t }));
+    if (!ps.length) w.push(el('div', { text: '⚠ 사전에 등록된 프로젝트나 $티커 언급을 찾지 못했어요. 사전 별칭이나 기간을 확인해 주세요.' }));
+    E.warns.replaceChildren(...w);
+
+    const rankItem = (p, i, score, cls) => el('li', { class: 'rank-i', tabindex: 0, 'data-idx': p._i },
+      el('span', { class: 'rk-n', text: String(i + 1) }),
+      el('div', { class: 'rk-body' }, el('div', { class: 'rk-name', text: p.name }),
+        el('div', { class: 'rk-sub', text: '언급 ' + fmt(p.m) + ' · 부정 ' + fmt(p.neg) + ' · 긍정 ' + fmt(p.pos) + (p.flag ? ' · 사기패턴 ' + fmt(p.flag) : '') })),
+      el('span', { class: 'chip ' + (VCLS[p.verdict] || 'neu'), text: p.verdict }),
+      el('span', { class: 'rk-score ' + cls, text: score }));
+    const risky = ps.filter(p => p.m >= 5 && p.risk >= 25).sort((a, b) => b.risk - a.risk).slice(0, 6);
+    const goodScore = p => p.sentiment * Math.log2(p.m + 1);
+    const good = ps.filter(p => p.m >= 5 && p.verdict === '흥 (긍정 우세)').sort((a, b) => goodScore(b) - goodScore(a)).slice(0, 6);
+    E.rankRisk.replaceChildren(...(risky.length ? risky.map((p, i) => rankItem(p, i, String(p.risk), riskCls(p.risk))) : [el('li', { class: 'empty', text: '뚜렷한 위험 신호가 있는 프로젝트가 없어요.' })]));
+    E.rankGood.replaceChildren(...(good.length ? good.map((p, i) => rankItem(p, i, '+' + Math.round(p.sentiment * 100), 'good')) : [el('li', { class: 'empty', text: '긍정 우세 프로젝트가 없어요.' })]));
+
+    renderHead(); renderTable();
+    if (ps.length) {
+      const first = risky[0] || ps[0];
+      renderDetail(first._i, false);
+      E.detail.classList.remove('hidden');
+    } else { E.detail.replaceChildren(); E.detail.classList.add('hidden'); }
+  }
+
+  function renderHead() {
+    E.thead.replaceChildren(...COLS.map(([k, l]) => el('th', { 'aria-sort': state.sortKey === k ? (state.sortDir > 0 ? 'ascending' : 'descending') : null },
+      el('button', { type: 'button', 'data-k': k, text: l }))));
+  }
+  E.thead.addEventListener('click', e => {
+    const b = e.target.closest('button[data-k]');
+    if (!b) return;
+    const k = b.dataset.k;
+    if (!COLS.some(c => c[0] === k)) return;
+    if (state.sortKey === k) state.sortDir *= -1; else { state.sortKey = k; state.sortDir = k === 'name' ? 1 : -1; }
+    renderHead(); renderTable();
+  });
+  const trendStr = p => p.trend === Infinity ? '신규' : (!p.recent && !p.prior) ? '—' : (p.trend > 0 ? '▲ ' : p.trend < 0 ? '▼ ' : '') + Math.abs(Math.round(p.trend * 100)) + '%';
+
+  function renderTable() {
+    const res = state.result;
+    if (!res) return;
+    const q = normS(E.q.value), vf = E.vf.value, k = state.sortKey, dir = state.sortDir;
+    const list = res.projects.filter(p => (!q || p._n.includes(q)) && (!vf || p.verdict === vf));
+    list.sort((a, b) => {
+      let r;
+      if (k === 'name') r = a.name.localeCompare(b.name, 'ko');
+      else if (k === 'verdict') r = VSEV[a.verdict] - VSEV[b.verdict];
+      else r = a[k] - b[k];
+      return (r || b.m - a.m) * (k === 'name' || r ? dir : 1);
+    });
+    const frag = document.createDocumentFragment();
+    for (const p of list) {
+      frag.append(el('tr', { 'data-idx': p._i, tabindex: 0, class: p._i === state.selected ? 'sel' : null },
+        el('td', { class: 'name', title: p.name }, p.name, p.auto ? el('small', { text: 'AUTO' }) : null),
+        el('td', null, el('span', { class: 'chip ' + (VCLS[p.verdict] || 'neu'), text: p.verdict })),
+        el('td', null, el('div', { class: 'riskcell' }, el('div', { class: 'rbar' }, el('i', { style: 'width:' + p.risk + '%' })), el('b', { text: String(p.risk) }))),
+        el('td', { text: fmt(p.m) }), el('td', { text: fmt(p.nChans) }),
+        el('td', { class: p.pos ? 'up' : null, text: fmt(p.pos) }), el('td', { class: p.neg ? 'down' : null, text: fmt(p.neg) }),
+        el('td', { class: p.flag ? 'down' : null, text: fmt(p.flag) }), el('td', { text: pctS(p.dupShare) }),
+        el('td', { class: p.trend > 0 ? 'up' : p.trend < 0 ? 'down' : null, text: trendStr(p) })));
+    }
+    if (!list.length) frag.append(el('tr', null, el('td', { colspan: COLS.length, class: 'empty', text: '조건에 맞는 프로젝트가 없어요.' })));
+    E.tbody.replaceChildren(frag);
+  }
+  E.q.addEventListener('input', () => { clearTimeout(qT); qT = setTimeout(renderTable, 120); });
+  E.vf.addEventListener('change', renderTable);
+
+  const pickIdx = (e, scroll) => {
+    const t = e.target.closest('[data-idx]');
+    if (!t) return;
+    const i = Number(t.dataset.idx);
+    if (Number.isInteger(i)) renderDetail(i, scroll);
+  };
+  [E.rankRisk, E.rankGood, E.tbody].forEach((node, n) => {
+    const scroll = n < 2 || true;
+    node.addEventListener('click', e => pickIdx(e, scroll));
+    node.addEventListener('keydown', e => { if (e.key === 'Enter') pickIdx(e, scroll); });
+  });
+
+  /* ---------- 상세 ---------- */
+  function reasons(p) {
+    const r = [];
+    if (p.m < 5) r.push(['mute', '언급이 5건 미만이라 판단 근거가 부족합니다.']);
+    if (p.r1 >= 0.5 && p.neg >= 3) r.push(['bad', '신호가 있는 메시지 중 부정 비중이 ' + pctS(p.r1) + '입니다.']);
+    if (p.flag > 0) r.push([p.flag / p.m >= 0.1 ? 'bad' : 'warn', '사기·피싱 패턴 문구가 ' + fmt(p.flag) + '건(' + pctS(p.flag / p.m) + ') 발견됐습니다.']);
+    if (p.dupShare >= 0.15) r.push(['warn', '같은 문구가 반복된 도배 메시지가 ' + pctS(p.dupShare) + '입니다. 홍보 봇이나 조직적 펌핑 가능성.']);
+    if (p.r4 > 0) r.push(['warn', '한 작성자가 언급의 ' + pctS(p.authorShare) + '를 차지합니다.']);
+    if (p.trend === Infinity) r.push(['neu', '최근 2주 사이 새로 언급되기 시작했습니다.']);
+    else if (p.prior >= 5 && p.trend <= -0.5) r.push(['warn', '최근 2주 언급이 직전 2주보다 ' + pctS(-p.trend) + ' 줄었습니다. 관심 이탈 신호.']);
+    else if (p.prior >= 5 && p.trend >= 1) r.push(['neu', '최근 2주 언급이 직전 2주보다 ' + pctS(p.trend) + ' 늘었습니다.']);
+    if (p.sentiment >= 0.15 && p.pos >= 3) r.push(['good', '긍정 신호(' + fmt(p.pos) + '건)가 부정(' + fmt(p.neg) + '건)보다 우세합니다.']);
+    if (!r.length) r.push(['neu', '뚜렷한 위험·호재 신호가 없습니다.']);
+    return r;
+  }
+  function renderDetail(i, scroll) {
+    const res = state.result;
+    if (!res) return;
+    const p = res.projects[i];
+    if (!p) return;
+    state.selected = i;
+    const prev = E.tbody.querySelector('tr.sel'); if (prev) prev.classList.remove('sel');
+    const cur = E.tbody.querySelector('tr[data-idx="' + i + '"]'); if (cur) cur.classList.add('sel');
+
+    const head = el('div', { class: 'd-head' },
+      el('div', null, el('div', { class: 'd-kicker', text: p.auto ? '자동 탐지 · 캐시태그' : '프로젝트 사전' }), el('h2', { class: 'd-title', text: p.name })),
+      el('span', { class: 'chip lg ' + (VCLS[p.verdict] || 'neu'), text: p.verdict }));
+    const gauge = el('div', { class: 'gauge' },
+      el('div', { class: 'g-top' }, el('span', { text: '위험도' }), el('b', { class: 'g-num ' + riskCls(p.risk), text: String(p.risk) }), el('span', { class: 'g-max', text: '/ 100' })),
+      el('div', { class: 'g-track' }, el('i', { style: 'width:' + p.risk + '%' })),
+      el('div', { class: 'g-scale' }, el('span', { text: '안정' }), el('span', { text: '주의' }), el('span', { text: '위험' })),
+      el('ul', { class: 'reasons' }, ...reasons(p).map(([c, t]) => el('li', { class: c, text: t }))));
+    const stat = (l, v) => el('div', { class: 'stat' }, el('div', { class: 'stat-l', text: l }), el('div', { class: 'stat-v', text: v }));
+    const canvas = el('canvas', { class: 'chart', role: 'img', 'aria-label': p.name + ' 언급 및 신호 추이' });
+    canvas.addEventListener('mousemove', onChartMove);
+    canvas.addEventListener('mouseleave', onChartLeave);
+    const unit = res.meta.bucket === 1 ? '일별' : res.meta.bucket === 7 ? '주별' : '30일 단위';
+    const right = el('div', null,
+      el('div', { class: 'stats' },
+        stat('언급', fmt(p.m)), stat('채팅방', fmt(p.nChans)), stat('긍정 신호', fmt(p.pos)), stat('부정 신호', fmt(p.neg)),
+        stat('사기·피싱 패턴', fmt(p.flag)), stat('도배 비율', pctS(p.dupShare)),
+        stat('작성자 수', p.distinctAuthors ? fmt(p.distinctAuthors) : '—'), stat('2주 추세', trendStr(p))),
+      el('div', { class: 'chart-box' },
+        el('div', { class: 'chart-h' }, el('span', { text: unit + ' 추이 · 위: 언급량 / 아래: 긍정·부정 신호' }),
+          el('div', { class: 'legend' }, el('span', { style: '--c:#5b8def', text: '언급' }), el('span', { style: '--c:#2fbf8f', text: '긍정' }), el('span', { style: '--c:#ef5b6b', text: '부정' }))),
+        canvas));
+
+    const maxC = p.chans.length ? p.chans[0][1] : 1;
+    const chans = el('div', null, el('div', { class: 'sec-t', text: '언급이 많은 채팅방' }),
+      ...(p.chans.length ? p.chans.map(([n, c]) => el('div', { class: 'hbar' }, el('span', { class: 'hl', text: n, title: n }),
+        el('div', { class: 'ht' }, el('i', { style: 'width:' + Math.max(2, Math.round(c / maxC * 100)) + '%' })), el('span', { class: 'hn', text: fmt(c) })))
+        : [el('div', { class: 'empty', text: '—' })]));
+    const kwRow = (title, list, cls) => list.length ? [el('div', { class: 'sec-t', text: title }),
+      el('div', { class: 'kws' }, ...list.map(([k, c]) => el('span', { class: 'chip ' + cls }, k, el('b', { text: fmt(c) }))))] : [];
+    const kws = el('div', null, ...kwRow('사기·피싱 패턴', p.kwFlag, 'bad'), ...kwRow('부정 키워드', p.kwNeg, 'warn'), ...kwRow('긍정 키워드', p.kwPos, 'good'));
+    if (!kws.childNodes.length) kws.append(el('div', { class: 'sec-t', text: '신호 키워드' }), el('div', { class: 'empty', text: '감지된 신호 키워드가 없어요.' }));
+
+    const msgs = p.samples.length ? [el('div', { class: 'sec-t', style: 'margin-top:22px', text: '대표 메시지 (위험·긍정 신호 포함, 최신순)' }),
+      el('ul', { class: 'msgs', style: 'margin-top:0' }, ...p.samples.map(s => el('li', { class: 'msg' },
+        el('div', { class: 'msg-meta' }, el('span', { text: tsStr(s.ts) }), el('span', { text: s.chan }), el('span', { text: s.author })),
+        el('p', { class: 'msg-text', text: s.text }),
+        el('div', { class: 'msg-tags' }, ...s.tags.map(([t, c]) => el('span', { class: 'chip ' + (KWC[c] || 'neu'), text: t }))))))] : [];
+
+    E.detail.replaceChildren(head, el('div', { class: 'd-grid' }, gauge, right), el('div', { class: 'd-cols' }, chans, kws), ...msgs);
+    mountChart(canvas, p);
+    if (scroll) E.detail.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  /* ---------- 차트 (캔버스 직접 렌더링, 외부 라이브러리 없음) ---------- */
+  const chart = { canvas: null, p: null, hover: -1, raf: 0 };
+  const scheduleDraw = () => { if (!chart.raf) chart.raf = requestAnimationFrame(() => { chart.raf = 0; drawChart(); }); };
+  const ro = new ResizeObserver(scheduleDraw);
+  function mountChart(c, p) { ro.disconnect(); chart.canvas = c; chart.p = p; chart.hover = -1; ro.observe(c); }
+  function onChartMove(e) {
+    const c = chart.canvas, p = chart.p;
+    if (!c || !p || e.currentTarget !== c) return;
+    const r = c.getBoundingClientRect(), n = p.sm.length;
+    const bw = (r.width - CP.l - CP.r) / n;
+    const i = Math.floor((e.clientX - r.left - CP.l) / bw);
+    const v = i >= 0 && i < n ? i : -1;
+    if (v !== chart.hover) { chart.hover = v; scheduleDraw(); }
+  }
+  function onChartLeave() { if (chart.hover !== -1) { chart.hover = -1; scheduleDraw(); } }
+  function drawChart() {
+    const c = chart.canvas, p = chart.p;
+    if (!c || !p || !c.isConnected || !state.result) return;
+    const meta = state.result.meta;
+    const W = c.clientWidth, H = c.clientHeight;
+    if (W < 10 || H < 10) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const cw = Math.round(W * dpr), ch = Math.round(H * dpr);
+    if (c.width !== cw) c.width = cw;
+    if (c.height !== ch) c.height = ch;
+    const g = c.getContext('2d');
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, W, H);
+    const n = p.sm.length;
+    if (!n) return;
+    const iw = W - CP.l - CP.r, ih = H - CP.t - CP.b, bw = iw / n;
+    const topH = ih * 0.56, gap = 14, botH = ih - topH - gap, topY = CP.t, mid = CP.t + topH + gap + botH / 2;
+    let maxM = 1, maxS = 1;
+    for (let i = 0; i < n; i++) { if (p.sm[i] > maxM) maxM = p.sm[i]; if (p.sp[i] > maxS) maxS = p.sp[i]; if (p.sn[i] > maxS) maxS = p.sn[i]; }
+    const FONT = '11px Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+    g.font = FONT; g.lineWidth = 1;
+    g.strokeStyle = 'rgba(150,172,214,.10)';
+    for (let k = 0; k <= 2; k++) { const y = Math.round(topY + topH * k / 2) + 0.5; g.beginPath(); g.moveTo(CP.l, y); g.lineTo(W - CP.r, y); g.stroke(); }
+    g.strokeStyle = 'rgba(150,172,214,.24)';
+    g.beginPath(); g.moveTo(CP.l, Math.round(mid) + 0.5); g.lineTo(W - CP.r, Math.round(mid) + 0.5); g.stroke();
+    g.fillStyle = '#5f6b84'; g.textAlign = 'right'; g.textBaseline = 'middle';
+    g.fillText(fmt(maxM), CP.l - 8, topY + 4); g.fillText('0', CP.l - 8, topY + topH);
+    g.fillText('+' + maxS, CP.l - 8, mid - botH / 2 + 5); g.fillText('−' + maxS, CP.l - 8, mid + botH / 2 - 5);
+    const bwi = Math.max(1, bw * 0.72), off = (bw - bwi) / 2;
+    for (let i = 0; i < n; i++) {
+      const x = CP.l + i * bw + off, hv = chart.hover === i;
+      const h = p.sm[i] / maxM * topH;
+      if (h > 0) { g.fillStyle = hv ? '#8fb0ff' : 'rgba(91,141,239,.72)'; g.fillRect(x, topY + topH - h, bwi, h); }
+      const hp = p.sp[i] / maxS * botH / 2;
+      if (hp > 0) { g.fillStyle = hv ? '#5fe0b2' : 'rgba(47,191,143,.82)'; g.fillRect(x, mid - hp, bwi, hp); }
+      const hn = p.sn[i] / maxS * botH / 2;
+      if (hn > 0) { g.fillStyle = hv ? '#ff8a96' : 'rgba(239,91,107,.84)'; g.fillRect(x, mid, bwi, hn); }
+    }
+    g.fillStyle = '#5f6b84'; g.textBaseline = 'alphabetic';
+    const ticks = Math.min(5, n);
+    for (let k = 0; k < ticks; k++) {
+      const idx = ticks === 1 ? 0 : Math.round(k * (n - 1) / (ticks - 1));
+      g.textAlign = k === 0 ? 'left' : k === ticks - 1 ? 'right' : 'center';
+      const x = k === 0 ? CP.l : k === ticks - 1 ? W - CP.r : CP.l + idx * bw + bw / 2;
+      g.fillText(dayStr(meta.minDay + idx * meta.bucket, meta.span > 300), x, H - 8);
+    }
+    if (chart.hover >= 0 && chart.hover < n) {
+      const i = chart.hover, d0 = meta.minDay + i * meta.bucket;
+      const label = meta.bucket === 1 ? dayStr(d0, true) : dayStr(d0, true) + ' ~ ' + dayStr(Math.min(d0 + meta.bucket - 1, meta.maxDay), false);
+      const lines = [label, '언급 ' + fmt(p.sm[i]), '긍정 ' + fmt(p.sp[i]) + ' · 부정 ' + fmt(p.sn[i])];
+      g.font = '12px Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+      let tw = 0;
+      for (const s of lines) tw = Math.max(tw, g.measureText(s).width);
+      const bxw = tw + 22, bxh = lines.length * 18 + 12, cx = CP.l + i * bw + bw / 2;
+      let bx = cx + 12;
+      if (bx + bxw > W - 4) bx = cx - 12 - bxw;
+      if (bx < 4) bx = 4;
+      g.beginPath();
+      if (g.roundRect) g.roundRect(bx, CP.t, bxw, bxh, 8); else g.rect(bx, CP.t, bxw, bxh);
+      g.fillStyle = 'rgba(8,13,26,.95)'; g.fill();
+      g.strokeStyle = 'rgba(150,172,214,.28)'; g.stroke();
+      g.textAlign = 'left'; g.textBaseline = 'top';
+      lines.forEach((s, k) => { g.fillStyle = k === 0 ? '#e6ebf5' : '#a9b6cf'; g.fillText(s, bx + 11, CP.t + 8 + k * 18); });
+    }
+  }
+
+  /* ---------- CSV (수식 인젝션 방지 포함) ---------- */
+  function csvCell(v) {
+    if (typeof v === 'number') return Number.isFinite(v) ? String(v) : '';
+    let s = String(v == null ? '' : v);
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+    if (/[",\n\r]/.test(s)) s = '"' + s.replace(/"/g, '""') + '"';
+    return s;
+  }
+  const isoDay = ts => Number.isFinite(ts) ? new Date(ts * 1000).toISOString().slice(0, 10) : '';
+  E.csvBtn.addEventListener('click', () => {
+    const res = state.result;
+    if (!res || !res.projects.length) { toast('내보낼 결과가 없어요.'); return; }
+    const head = ['프로젝트', '판정', '위험도', '언급', '채팅방수', '긍정', '부정', '사기패턴', '도배비율(%)', '작성자집중(%)', '최근14일', '직전14일', '첫언급', '마지막언급', '자동탐지'];
+    const rows = [head.map(csvCell).join(',')];
+    for (const p of res.projects) rows.push([p.name, p.verdict, p.risk, p.m, p.nChans, p.pos, p.neg, p.flag,
+      Math.round(p.dupShare * 100), Math.round(p.authorShare * 100), p.recent, p.prior, isoDay(p.first), isoDay(p.last), p.auto ? 'Y' : 'N'].map(csvCell).join(','));
+    const blob = new Blob(['\uFEFF' + rows.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const d = new Date();
+    const a = el('a', { href: url, download: 'chainpulse_report_' + d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') + '.csv' });
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  });
+})();
+</script>
+</body>
+</html>
