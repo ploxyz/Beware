@@ -3,16 +3,19 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; worker-src blob:; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src https://fonts.gstatic.com https://cdn.jsdelivr.net; worker-src blob:; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>CHAIN PULSE — 텔레그램 코인 여론 분석 · 스캠 조기 경보</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/innks/NanumSquareRound@master/nanumsquare.css">
 <style>
 :root{
   --bg:#f6f6f8;--panel:#ffffff;--panel2:#fcfcfd;--line:rgba(18,21,29,.07);--line2:rgba(18,21,29,.13);
   --text:#12151d;--muted:#5b6273;--dim:#8a90a0;--accent:#a07a36;--gold-hi:#ecd9ac;--blue:#4a5670;
   --good:#11855f;--bad:#cc3346;--warn:#b86e0c;--r:20px;
   --shadow:0 1px 0 rgba(255,255,255,.9) inset,0 1px 2px rgba(18,21,29,.04),0 18px 40px -22px rgba(18,21,29,.18);
-  --font:'Pretendard','Apple SD Gothic Neo','Malgun Gothic',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font:'Nunito','NanumSquareRound','Pretendard','Apple SD Gothic Neo','Malgun Gothic',system-ui,-apple-system,'Segoe UI',sans-serif;
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html{color-scheme:light;background:var(--bg)}
@@ -928,6 +931,7 @@ async function runAnalysis(payload, report) {
   const chart = { canvas: null, p: null, hover: -1, raf: 0 };
   const scheduleDraw = () => { if (!chart.raf) chart.raf = requestAnimationFrame(() => { chart.raf = 0; drawChart(); }); };
   const ro = new ResizeObserver(scheduleDraw);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(scheduleDraw);
   function mountChart(c, p) { ro.disconnect(); chart.canvas = c; chart.p = p; chart.hover = -1; ro.observe(c); }
   function onChartMove(e) {
     const c = chart.canvas, p = chart.p;
@@ -958,7 +962,7 @@ async function runAnalysis(payload, report) {
     const topH = ih * 0.56, gap = 14, botH = ih - topH - gap, topY = CP.t, mid = CP.t + topH + gap + botH / 2;
     let maxM = 1, maxS = 1;
     for (let i = 0; i < n; i++) { if (p.sm[i] > maxM) maxM = p.sm[i]; if (p.sp[i] > maxS) maxS = p.sp[i]; if (p.sn[i] > maxS) maxS = p.sn[i]; }
-    const FONT = '11px Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+    const FONT = '600 11px Nunito, NanumSquareRound, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
     g.font = FONT; g.lineWidth = 1;
     g.strokeStyle = 'rgba(18,21,29,.06)';
     for (let k = 0; k <= 2; k++) { const y = Math.round(topY + topH * k / 2) + 0.5; g.beginPath(); g.moveTo(CP.l, y); g.lineTo(W - CP.r, y); g.stroke(); }
@@ -989,7 +993,7 @@ async function runAnalysis(payload, report) {
       const i = chart.hover, d0 = meta.minDay + i * meta.bucket;
       const label = meta.bucket === 1 ? dayStr(d0, true) : dayStr(d0, true) + ' ~ ' + dayStr(Math.min(d0 + meta.bucket - 1, meta.maxDay), false);
       const lines = [label, '언급 ' + fmt(p.sm[i]), '긍정 ' + fmt(p.sp[i]) + ' · 부정 ' + fmt(p.sn[i])];
-      g.font = '12px Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+      g.font = '600 12px Nunito, NanumSquareRound, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
       let tw = 0;
       for (const s of lines) tw = Math.max(tw, g.measureText(s).width);
       const bxw = tw + 22, bxh = lines.length * 18 + 12, cx = CP.l + i * bw + bw / 2;
